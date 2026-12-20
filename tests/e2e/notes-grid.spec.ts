@@ -1,0 +1,128 @@
+import { expect, test } from "./fixtures.ts";
+
+const shown = (selector: string) => `.notes-group:not([hidden]) ${selector}`;
+
+const sizes = [
+  { width: 1280, height: 720 },
+  { width: 1024, height: 768 },
+  { width: 900, height: 600 },
+  { width: 800, height: 600 },
+];
+
+for (const size of sizes) {
+  test(`frames the notes, Current and Next at ${size.width}x${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto("/demo/notes/6/");
+
+    const panels = {
+      notes: await page.locator(shown(".notes-notes")).boundingBox(),
+      current: await page.locator(shown(".notes-current")).boundingBox(),
+      next: await page.locator(shown(".notes-next")).boundingBox(),
+    };
+    const viewport = page.viewportSize()!;
+
+    for (const box of Object.values(panels)) {
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 1);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height + 1);
+    }
+
+    if (size.width >= 900) {
+      expect(panels.notes!.x + panels.notes!.width).toBeLessThanOrEqual(panels.current!.x + 1);
+      expect(panels.current!.y + panels.current!.height).toBeLessThanOrEqual(panels.next!.y + 1);
+      expect(Math.abs(panels.current!.x - panels.next!.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(panels.current!.y - panels.notes!.y)).toBeLessThanOrEqual(1);
+    } else {
+      expect(panels.current!.y + panels.current!.height).toBeLessThanOrEqual(panels.next!.y + 1);
+      expect(panels.next!.y + panels.next!.height).toBeLessThanOrEqual(panels.notes!.y + 1);
+      expect(Math.abs(panels.current!.x - panels.notes!.x)).toBeLessThanOrEqual(1);
+    }
+
+    const borders = await page.locator(shown(".notes-panel")).evaluateAll((elements) => {
+      return elements.map((element) => getComputedStyle(element).borderTopWidth);
+    });
+    expect(borders).toHaveLength(3);
+    expect(borders.every((width) => width === "1px")).toBe(true);
+
+    const scroll = await page.evaluate(() => ({
+      height: document.documentElement.scrollHeight,
+      client: document.documentElement.clientHeight,
+    }));
+    expect(scroll.height).toBeLessThanOrEqual(scroll.client + 1);
+  });
+}
+
+test("keeps the previews inside their panels and 16:9", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/demo/notes/6/");
+
+  for (const selector of [".notes-current", ".notes-next"]) {
+    const panel = (await page.locator(shown(selector)).boundingBox())!;
+    const preview = (await page.locator(`${shown(selector)} .notes-preview`).boundingBox())!;
+
+    expect(preview.width / preview.height).toBeCloseTo(16 / 9, 1);
+    expect(preview.x).toBeGreaterThanOrEqual(panel.x);
+    expect(preview.y).toBeGreaterThanOrEqual(panel.y);
+    expect(preview.x + preview.width).toBeLessThanOrEqual(panel.x + panel.width + 1);
+    expect(preview.y + preview.height).toBeLessThanOrEqual(panel.y + panel.height + 1);
+  }
+});
+
+test("drops the Next panel on the last page and the back link", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/demo/notes/7/");
+
+  await expect(page.locator(shown(".notes-next"))).toHaveCount(0);
+  await expect(page.locator(".notes-link")).toHaveCount(0);
+  await expect(page.locator(shown(".notes-preview"))).toHaveCount(1);
+
+  const current = (await page.locator(shown(".notes-current")).boundingBox())!;
+  const notes = (await page.locator(shown(".notes-notes")).boundingBox())!;
+  expect(notes.width).toBeGreaterThan(current.width);
+});
+
+test("keeps the page counter and the timer in the footer", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/demo/notes/6/");
+
+  await expect(page.locator(".notes-footer [data-counter]")).toHaveText("6 / 7");
+  await expect(page.locator(".notes-footer [data-timer]")).toBeVisible();
+});
+
+test("keeps every demo preview's content inside its frame", async ({ page }) => {
+  for (const size of [
+    { width: 1280, height: 720 },
+    { width: 1024, height: 768 },
+    { width: 900, height: 600 },
+    { width: 844, height: 390 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto("/demo/notes/2/");
+
+    const overflow = await page
+      .locator(shown(".notes-preview .slide-body"))
+      .evaluateAll((bodies) => bodies.map((body) => body.scrollHeight - body.clientHeight));
+    expect(overflow).toHaveLength(2);
+    for (const hidden of overflow) {
+      expect(hidden).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
+test("widens the notes panel into the previews' side space at 1280x720", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/demo/notes/6/");
+
+  const notes = (await page.locator(shown(".notes-notes")).boundingBox())!;
+  expect(notes.width).toBeGreaterThanOrEqual(page.viewportSize()!.width * 0.52);
+
+  for (const selector of [".notes-current", ".notes-next"]) {
+    const frame = (await page.locator(`${shown(selector)} .notes-frame`).boundingBox())!;
+    const preview = (await page.locator(`${shown(selector)} .notes-preview`).boundingBox())!;
+
+    expect(preview.x - frame.x).toBeLessThanOrEqual(56);
+    expect(frame.x + frame.width - (preview.x + preview.width)).toBeLessThanOrEqual(56);
+  }
+});

@@ -1,0 +1,85 @@
+---
+title: Web Slide でつくる発表資料
+description: MDX で書くスライドアプリのデモ
+slide: true
+telop: true
+theme: dark
+author: Hagata
+date: 2026-11-25
+conference: Conference Name in Kyoto
+---
+
+::title::
+
+---
+
+## 1 ファイルが 1 デッキ
+
+- `app/routes/*.mdx` に置き、frontmatter に `slide: true` を付けるとデッキになる（付けないファイルは普通のページとして描画する）
+- ページは `---` で区切る
+- **太字**は強調、`code` は等幅、矢印 → は薄い色
+- デッキの一覧は[トップページ](/)にある
+
+-# `---` はフェンスの中では区切りにならない
+
+---
+
+::center::
+
+## レイアウトはマーカーで切り替える
+
+---
+
+::right::
+
+## 左に文章、右に図
+
+![図の例](/images/sample.svg "キャプションは figcaption になる")
+
+- `::right::` を書くと最初の画像が右カラムへ
+- 画像が無いとビルド時にエラーになる
+
+---
+
+::bg=#1b1030 fg=#ffffff::
+
+## 背景色と文字色
+
+`::bg=#1b1030 fg=#ffffff::` のように、背景色と文字色を同じマーカーで指定する。
+
+-# レイアウトとスタイルは同じ行に併記できる（例: `::center size=0.8::`）
+
+-# 色は #RGB / #RRGGBB / #RRGGBBAA か CSS の色名
+
+---
+
+## コードブロック
+
+```ts
+export function add(left: number, right: number): number {
+  return left + right;
+}
+```
+
+```bash
+vp run dev
+```
+
+```mermaid
+graph LR
+  A --> B
+```
+
+-# 未知の言語でもそのまま表示する
+
+::speaker-notes::
+コピーボタンはホバーで出る。
+キーボードではフォーカスすると見える。
+
+---
+
+## ノートは聴衆に見せない
+
+::speaker-notes::
+このページのノートはここに書く。
+`/{deck}/notes/{page}` でだけ見える。

@@ -1,0 +1,7 @@
+Noto Sans JP Regular (subset, japanese-400-normal.woff2)
+Noto Sans JP SemiBold (subset, japanese-600-normal.woff2)
+Noto Sans JP ExtraBold (subset, japanese-800-normal.woff2)
+https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE
+Downloaded from https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-400-normal.woff2
+Downloaded from https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-600-normal.woff2
+Downloaded from https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-800-normal.woff2

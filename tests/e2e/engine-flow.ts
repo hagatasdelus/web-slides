@@ -1,0 +1,39 @@
+import { expect, test } from "./fixtures.ts";
+
+import { audience } from "./helpers.ts";
+
+export function defineCoreFlow(): void {
+  test("presents, opens the help and walks the deck", async ({ page }) => {
+    await page.goto("/demo/2/");
+    await expect(audience(page)).toHaveAttribute("data-page", "2");
+
+    await page.keyboard.press("ArrowRight");
+    await expect(audience(page)).toHaveAttribute("data-page", "3");
+
+    await page.keyboard.press("?");
+    await expect(page.locator("[data-help]")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-help]")).toBeHidden();
+
+    await page.keyboard.press("o");
+    await expect(page.locator(".light-table")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".light-table")).toBeHidden();
+
+    await page.keyboard.press("f");
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+    await page.keyboard.press("f");
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
+  });
+
+  test("opens the notes screen", async ({ page }) => {
+    await page.goto("/demo/notes/2/");
+    await expect(page.locator("[data-counter]")).toHaveText("2 / 7");
+
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator("[data-counter]")).toHaveText("3 / 7");
+  });
+}

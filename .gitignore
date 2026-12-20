@@ -1,0 +1,15 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+
+.agents/
+.auto/
+.issues/
+.research/
+.leak-guard-patterns
+
+docs/
+policy/
+
+opensrc/

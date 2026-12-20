@@ -1,0 +1,149 @@
+import { describe, expect, test } from "vitest";
+
+import { renderDeckPage } from "../../app/http/deck-page.tsx";
+import { renderArticlePage } from "../../app/http/article-page.tsx";
+import { renderNotFoundPage } from "../../app/http/not-found.tsx";
+import { renderNotesPage } from "../../app/http/notes-page.tsx";
+import { loadDecks, type RouteModule } from "../../app/lib/decks.ts";
+import { notesUrl, pageUrl, parsePageParam, validateSlug } from "../../app/lib/paths.ts";
+
+const modules = import.meta.glob("/app/routes/demo.mdx", { eager: true }) as Record<
+  string,
+  RouteModule
+>;
+const registry = loadDecks({
+  ...modules,
+  "/app/routes/index.mdx": {
+    default: ({ components }) => {
+      const DeckList = components?.DeckList as (() => unknown) | undefined;
+      return DeckList?.();
+    },
+    __slideSource: "---\ntitle: Slides\n---\n\n<DeckList />\n",
+  },
+});
+const deck = registry.decks.find((entry) => entry.slug === "demo");
+
+if (deck === undefined) {
+  throw new Error("the demo deck is missing from app/routes");
+}
+
+describe("page parameters", () => {
+  test("accepts positive integers", () => {
+    expect(parsePageParam("1")).toBe(1);
+    expect(parsePageParam("42")).toBe(42);
+  });
+
+  test("rejects anything that is not a positive integer", () => {
+    for (const value of ["0", "-1", "1.5", "abc", "", "01", "1e3"]) {
+      expect(parsePageParam(value)).toBeUndefined();
+    }
+  });
+});
+
+describe("slug rules", () => {
+  test("accepts lowercase words joined by hyphens", () => {
+    expect(validateSlug("rails-on-bun")).toBeUndefined();
+  });
+
+  test("accepts underscores in a slug", () => {
+    expect(validateSlug("machine_learning")).toBeUndefined();
+  });
+
+  test("rejects reserved slugs", () => {
+    for (const slug of ["__current-slide", "notes", "static", "index"]) {
+      expect(validateSlug(slug)).toContain("reserved");
+    }
+  });
+
+  test("rejects uppercase and leading hyphens", () => {
+    expect(validateSlug("Rails")).toBeDefined();
+    expect(validateSlug("-rails")).toBeDefined();
+  });
+});
+
+describe("urls", () => {
+  test("always carries a trailing slash", () => {
+    expect(pageUrl("demo", 2)).toBe("/demo/2/");
+    expect(notesUrl("demo", 2)).toBe("/demo/notes/2/");
+  });
+});
+
+describe("deck page", () => {
+  test("sets title, page counter and current page", () => {
+    const html = renderDeckPage(deck, 3);
+
+    expect(html.startsWith("<!DOCTYPE html>")).toBe(true);
+    expect(html).toContain("<title>Web Slide でつくる発表資料 | 3 / 7</title>");
+    expect(html).toContain('data-total="7"');
+    expect(html).toContain('data-page="3" data-total="7" data-mode="audience"');
+  });
+
+  test("renders the counter and the progress bar for the current page", () => {
+    const html = renderDeckPage(deck, 3);
+
+    expect(html).toContain("3 / 7");
+    expect(html).toContain('data-progress="true"');
+    expect(html).toContain("width: 42.86%");
+  });
+
+  test("does not leak speaker notes", () => {
+    expect(renderDeckPage(deck, 7)).not.toContain("このページのノートはここに書く");
+  });
+});
+
+describe("notes page", () => {
+  test("puts the notes, Current and Next in labelled panels", () => {
+    const html = renderNotesPage(deck, 6);
+    const shown = visibleGroup(html, 6);
+
+    expect(shown).toContain("コピーボタンはホバーで出る");
+    expect(html).toContain('data-page="6"');
+    expect(html).toContain('data-has-next="true"');
+    expect(shown.match(/<section class="notes-panel/g)).toHaveLength(3);
+    expect(shown).toContain(">ノート</h2>");
+    expect(shown).toContain(">Current</h2>");
+    expect(shown).toContain(">Next</h2>");
+    expect(shown).toContain("notes-preview-next");
+  });
+
+  test("renders every page so the screen can page without a reload", () => {
+    const html = renderNotesPage(deck, 6);
+    const groups = [...html.matchAll(/<div class="notes-group" data-notes-page="(\d+)"/g)];
+
+    expect(groups.map((match) => Number(match[1]))).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(html.match(/class="notes-group"[^>]*hidden/g)).toHaveLength(6);
+  });
+
+  test("drops the Next panel on the last page", () => {
+    const html = renderNotesPage(deck, 7);
+    const shown = visibleGroup(html, 7);
+
+    expect(html).toContain('data-has-next="false"');
+    expect(shown.match(/<section class="notes-panel/g)).toHaveLength(2);
+    expect(shown).not.toContain("notes-preview-next");
+    expect(shown).not.toContain(">Next</h2>");
+  });
+});
+
+describe("top page and not found", () => {
+  test("lists the decks", () => {
+    const index = registry.pages.find((page) => page.slug === "index");
+    const html = renderArticlePage(index!, registry);
+
+    expect(html).toContain('href="/demo/"');
+    expect(html).toContain("Web Slide でつくる発表資料");
+    expect(html).toContain("7 枚");
+  });
+
+  test("offers a way back to the top page", () => {
+    expect(renderNotFoundPage(registry)).toContain('href="/"');
+  });
+});
+
+function visibleGroup(html: string, page: number): string {
+  const start = html.indexOf(`data-notes-page="${page}"`);
+  const rest = html.slice(start);
+  const end = rest.indexOf('<div class="notes-group"');
+
+  return end === -1 ? rest : rest.slice(0, end);
+}
