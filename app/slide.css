@@ -711,6 +711,7 @@ html[data-theme="dark"] .code-highlight .shiki span {
   flex-direction: column;
   justify-content: center;
   padding: 6cqh 8cqi 11cqh;
+  animation: none;
 }
 
 .notes-preview .slide.wide {
