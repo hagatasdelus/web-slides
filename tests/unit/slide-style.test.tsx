@@ -30,3 +30,12 @@ describe("style markers on a rendered slide", () => {
     expect(render({})).not.toContain("--slide-");
   });
 });
+
+describe("layout markers on a rendered slide", () => {
+  test("adds the wide class and the layout attribute", () => {
+    const html = render({ layout: "wide" });
+
+    expect(html).toContain('class="slide wide active"');
+    expect(html).toContain('data-layout="wide"');
+  });
+});

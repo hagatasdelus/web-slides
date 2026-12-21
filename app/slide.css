@@ -356,6 +356,23 @@ body {
   max-height: 70cqh;
 }
 
+.slide.wide {
+  padding-inline: 3vw;
+}
+
+.slide.wide img {
+  max-height: 60cqh;
+}
+
+.slide.wide:not(:has(h1, h2, h3, p, ul, ol, blockquote, pre, table, figcaption)) {
+  padding: 4vh 3vw;
+}
+
+.slide.wide:not(:has(h1, h2, h3, p, ul, ol, blockquote, pre, table, figcaption)) img {
+  max-height: 78cqh;
+  margin: 0 auto;
+}
+
 .code-block {
   position: relative;
   background: var(--code-bg);
@@ -678,6 +695,14 @@ html[data-theme="dark"] .code-highlight .shiki span {
   padding: 6cqh 8cqi 11cqh;
 }
 
+.notes-preview .slide.wide {
+  padding-inline: 3cqi;
+}
+
+.notes-preview .slide.wide:not(:has(h1, h2, h3, p, ul, ol, blockquote, pre, table, figcaption)) {
+  padding: 4cqh 3cqi;
+}
+
 .notes-preview .slide.title {
   padding-inline: 8.9cqi;
   padding-bottom: 9cqh;
@@ -851,6 +876,10 @@ html[data-theme="dark"] .code-highlight .shiki span {
   justify-content: center;
   padding: 0.55rem;
   opacity: 1;
+}
+
+.light-table-frame .slide.wide {
+  padding: 0.55rem;
 }
 
 .light-table-frame .slide-body {
