@@ -12,8 +12,7 @@ const bodyFor = (selector: string) =>
     .map(([, , body]) => body ?? "")
     .join("\n");
 
-const IMAGE_ONLY =
-  ".slide.wide:not(:has(h1, h2, h3, p, ul, ol, blockquote, pre, table, figcaption))";
+const IMAGE_ONLY = ".slide.wide:not(:has(h1, h2, h3, p, ul, ol, blockquote, pre, table)):has(img)";
 
 describe("wide layout", () => {
   test("narrows the side padding of a wide slide", () => {
@@ -28,9 +27,19 @@ describe("wide layout", () => {
     expect(bodyFor(IMAGE_ONLY)).toContain("padding: 4vh 3vw;");
   });
 
-  test("centers and enlarges the image of an image-only wide slide", () => {
-    expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("max-height: 78cqh;");
+  test("maximizes the image within the available box without changing its ratio", () => {
+    expect(bodyFor(`${IMAGE_ONLY} .slide-body`)).toContain("height: 100%;");
+    expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("width: 100%;");
+    expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("height: auto;");
+    expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("max-height: 100%;");
+    expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("min-height: 0;");
+    expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("object-fit: contain;");
+  });
+
+  test("centers the image and its caption horizontally", () => {
     expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("margin: 0 auto;");
+    expect(bodyFor(`${IMAGE_ONLY} figure`)).toContain("align-items: center;");
+    expect(bodyFor(`${IMAGE_ONLY} figure`)).toContain("max-height: 100%;");
   });
 
   test("keeps the notes preview padding proportional to its frame", () => {
