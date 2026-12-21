@@ -31,9 +31,9 @@ export function defineCoreFlow(): void {
 
   test("opens the notes screen", async ({ page }) => {
     await page.goto("/demo/notes/2/");
-    await expect(page.locator("[data-counter]")).toHaveText("2 / 7");
+    await expect(page.locator("[data-counter]")).toHaveText("2 / 8");
 
     await page.keyboard.press("ArrowRight");
-    await expect(page.locator("[data-counter]")).toHaveText("3 / 7");
+    await expect(page.locator("[data-counter]")).toHaveText("3 / 8");
   });
 }

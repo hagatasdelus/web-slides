@@ -27,7 +27,7 @@ test("paging on the notes screen swaps the panels without loading the page again
   await expect(page.locator(shown(".notes-frame-notes"))).toContainText(
     "このページのノートはここに書く",
   );
-  await expect(page.locator("[data-counter]")).toHaveText("7 / 7");
+  await expect(page.locator("[data-counter]")).toHaveText("7 / 8");
 });
 
 test("paging stops at the last page and takes the Next panel away", async ({ page }) => {
@@ -38,11 +38,11 @@ test("paging stops at the last page and takes the Next panel away", async ({ pag
     await page.keyboard.press("ArrowRight");
   }
 
-  await expect(page.locator(".notes")).toHaveAttribute("data-page", "7");
+  await expect(page.locator(".notes")).toHaveAttribute("data-page", "8");
   await expect(page.locator(".notes")).toHaveAttribute("data-has-next", "false");
   await expect(page.locator(shown(".notes-next"))).toHaveCount(0);
-  await expect(page.locator("[data-counter]")).toHaveText("7 / 7");
-  await expect(page).toHaveURL(/\/demo\/notes\/7\/$/);
+  await expect(page.locator("[data-counter]")).toHaveText("8 / 8");
+  await expect(page).toHaveURL(/\/demo\/notes\/8\/$/);
 });
 
 test("the shared page follows the notes screen and back", async ({ page, request }) => {

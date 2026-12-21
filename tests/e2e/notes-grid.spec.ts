@@ -72,7 +72,7 @@ test("keeps the previews inside their panels and 16:9", async ({ page }) => {
 
 test("drops the Next panel on the last page and the back link", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("/demo/notes/7/");
+  await page.goto("/demo/notes/8/");
 
   await expect(page.locator(shown(".notes-next"))).toHaveCount(0);
   await expect(page.locator(".notes-link")).toHaveCount(0);
@@ -87,7 +87,7 @@ test("keeps the page counter and the timer in the footer", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/demo/notes/6/");
 
-  await expect(page.locator(".notes-footer [data-counter]")).toHaveText("6 / 7");
+  await expect(page.locator(".notes-footer [data-counter]")).toHaveText("6 / 8");
   await expect(page.locator(".notes-footer [data-timer]")).toBeVisible();
 });
 

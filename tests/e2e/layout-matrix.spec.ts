@@ -10,7 +10,7 @@ const viewports = [
   { width: 844, height: 390 },
 ];
 
-const decks = [{ slug: "demo", total: 7 }];
+const decks = [{ slug: "demo", total: 8 }];
 
 const measure = (page: import("@playwright/test").Page) =>
   page.evaluate(() => {

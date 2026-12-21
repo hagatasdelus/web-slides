@@ -12,7 +12,7 @@ test("keeps the chrome to the counter, the timer and the progress bar", async ({
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/demo/2/");
 
-  await expect(page.locator(".hud-counter")).toHaveText("2 / 7");
+  await expect(page.locator(".hud-counter")).toHaveText("2 / 8");
   await expect(page.locator(".hud-timer")).toBeVisible();
   await expect(page.locator(".hud").locator("a, button")).toHaveCount(0);
   await expect(page.locator("nav.controls")).toHaveCount(0);
@@ -40,9 +40,9 @@ test("fills the progress bar to the current page", async ({ page }) => {
   const ratio = () =>
     progress.evaluate((element) => element.getBoundingClientRect().width / window.innerWidth);
 
-  expect(await ratio()).toBeCloseTo(3 / 7, 2);
+  expect(await ratio()).toBeCloseTo(3 / 8, 2);
   await page.keyboard.press("ArrowRight");
-  await expect.poll(ratio).toBeCloseTo(4 / 7, 2);
+  await expect.poll(ratio).toBeCloseTo(4 / 8, 2);
   await expect(progress).toHaveCSS("transition-duration", "0.25s");
 });
 
