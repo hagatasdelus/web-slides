@@ -83,7 +83,7 @@ describe("deck page", () => {
 
     expect(html).toContain("3 / 8");
     expect(html).toContain('data-progress="true"');
-    expect(html).toContain("width: 37.50%");
+    expect(html).toContain("transform: scaleX(0.3750)");
   });
 
   test("does not leak speaker notes", () => {

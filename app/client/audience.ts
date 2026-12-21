@@ -59,7 +59,7 @@ export function mountAudience(deck: HTMLElement): void {
       counter.textContent = `${page} / ${total}`;
     }
     if (progress !== null) {
-      progress.style.width = `${((page / total) * 100).toFixed(2)}%`;
+      progress.style.transform = `scaleX(${(page / total).toFixed(4)})`;
     }
   };
 

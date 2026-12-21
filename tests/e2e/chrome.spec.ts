@@ -46,6 +46,25 @@ test("fills the progress bar to the current page", async ({ page }) => {
   await expect(progress).toHaveCSS("transition-duration", "0.25s");
 });
 
+test("moves the progress bar with a transform instead of its width", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/demo/3/");
+
+  const progress = page.locator(".progress");
+  const style = await progress.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    return {
+      property: computed.transitionProperty,
+      transform: computed.transform,
+      ratio: element.getBoundingClientRect().width / window.innerWidth,
+    };
+  });
+
+  expect(style.property).toBe("transform");
+  expect(style.transform).not.toBe("none");
+  expect(style.ratio).toBeCloseTo(3 / 7, 2);
+});
+
 test("fades the new slide in every time the page changes", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/demo/2/");
