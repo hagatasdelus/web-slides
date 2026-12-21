@@ -74,9 +74,11 @@ export function mountAudience(deck: HTMLElement): void {
     }
     speech.stop();
     dot.show(null);
-    void telopScript?.then((telop) => telop?.setRate(1));
     if (telopScript !== undefined) {
-      void telopScript.then((telop) => telop?.show(page));
+      void telopScript.then((telop) => {
+        telop?.setRate(1);
+        telop?.show(page);
+      });
     }
     if (voiceOn) {
       void playVoice(page);
