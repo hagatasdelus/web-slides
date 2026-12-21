@@ -17,7 +17,7 @@ describe("deck registry", () => {
 
   test("registers mdx files that set slide true", () => {
     expect(registry.decks.map((deck) => deck.slug)).toEqual(["demo"]);
-    expect(registry.decks[0]?.slides).toHaveLength(7);
+    expect(registry.decks[0]?.slides).toHaveLength(8);
   });
 
   test("keeps files without slide true out of the deck list", () => {

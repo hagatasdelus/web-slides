@@ -204,7 +204,7 @@ describe("deck routes", () => {
     const response = await app.request("/demo");
 
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain('data-page="1" data-total="7"');
+    expect(await response.text()).toContain('data-page="1" data-total="8"');
   });
 
   test("serves a page with a trailing slash", async () => {

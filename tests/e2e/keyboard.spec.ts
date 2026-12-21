@@ -32,7 +32,7 @@ test("jumps to the first and the last page", async ({ page }) => {
   await expect.poll(() => activePage(page)).toBe(1);
 
   await page.keyboard.press("Shift+G");
-  await expect.poll(() => activePage(page)).toBe(7);
+  await expect.poll(() => activePage(page)).toBe(8);
 });
 
 test("ignores the second g when it comes too late", async ({ page }) => {
@@ -63,8 +63,8 @@ test("ignores keys pressed with a modifier", async ({ page }) => {
 });
 
 test("keeps the slide in place when the page is already the last one", async ({ page }) => {
-  await page.goto("/demo/7/");
+  await page.goto("/demo/8/");
   await page.keyboard.press("ArrowRight");
 
-  await expect.poll(() => activePage(page)).toBe(7);
+  await expect.poll(() => activePage(page)).toBe(8);
 });

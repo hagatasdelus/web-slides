@@ -73,17 +73,17 @@ describe("deck page", () => {
     const html = renderDeckPage(deck, 3);
 
     expect(html.startsWith("<!DOCTYPE html>")).toBe(true);
-    expect(html).toContain("<title>Web Slide でつくる発表資料 | 3 / 7</title>");
-    expect(html).toContain('data-total="7"');
-    expect(html).toContain('data-page="3" data-total="7" data-mode="audience"');
+    expect(html).toContain("<title>Web Slide でつくる発表資料 | 3 / 8</title>");
+    expect(html).toContain('data-total="8"');
+    expect(html).toContain('data-page="3" data-total="8" data-mode="audience"');
   });
 
   test("renders the counter and the progress bar for the current page", () => {
     const html = renderDeckPage(deck, 3);
 
-    expect(html).toContain("3 / 7");
+    expect(html).toContain("3 / 8");
     expect(html).toContain('data-progress="true"');
-    expect(html).toContain("width: 42.86%");
+    expect(html).toContain("width: 37.50%");
   });
 
   test("does not leak speaker notes", () => {
@@ -110,13 +110,13 @@ describe("notes page", () => {
     const html = renderNotesPage(deck, 6);
     const groups = [...html.matchAll(/<div class="notes-group" data-notes-page="(\d+)"/g)];
 
-    expect(groups.map((match) => Number(match[1]))).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    expect(html.match(/class="notes-group"[^>]*hidden/g)).toHaveLength(6);
+    expect(groups.map((match) => Number(match[1]))).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(html.match(/class="notes-group"[^>]*hidden/g)).toHaveLength(7);
   });
 
   test("drops the Next panel on the last page", () => {
-    const html = renderNotesPage(deck, 7);
-    const shown = visibleGroup(html, 7);
+    const html = renderNotesPage(deck, 8);
+    const shown = visibleGroup(html, 8);
 
     expect(html).toContain('data-has-next="false"');
     expect(shown.match(/<section class="notes-panel/g)).toHaveLength(2);
@@ -132,7 +132,7 @@ describe("top page and not found", () => {
 
     expect(html).toContain('href="/demo/"');
     expect(html).toContain("Web Slide でつくる発表資料");
-    expect(html).toContain("7 枚");
+    expect(html).toContain("8 枚");
   });
 
   test("offers a way back to the top page", () => {

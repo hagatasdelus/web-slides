@@ -22,7 +22,7 @@ test("lists the decks", async ({ page }) => {
 });
 
 test("serves every page as a file", async ({ request }) => {
-  for (const path of ["/demo/1/index.html", "/demo/7/index.html", "/404.html"]) {
+  for (const path of ["/demo/1/index.html", "/demo/8/index.html", "/404.html"]) {
     const response = await request.get(`${base}${path}`);
 
     expect(response.status()).toBe(200);

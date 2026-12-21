@@ -6,7 +6,7 @@ test("jumps to the page of the focused cell with Space", async ({ page }) => {
   await page.goto("/demo/3/");
 
   await page.keyboard.press("o");
-  await expect(page.locator(CELL)).toHaveCount(7);
+  await expect(page.locator(CELL)).toHaveCount(8);
 
   await page.locator(`${CELL}[data-page="5"]`).focus();
   await page.keyboard.press(" ");

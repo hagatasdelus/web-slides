@@ -17,8 +17,8 @@ describe("deck rendering", () => {
   test("renders every page with its page number", () => {
     const html = renderDeckBody(deck, { current: 1 });
 
-    expect(html.match(/<section class="slide/g)).toHaveLength(7);
-    expect(html).toContain('data-page="7"');
+    expect(html.match(/<section class="slide/g)).toHaveLength(8);
+    expect(html).toContain('data-page="8"');
   });
 
   test("marks only the current page as active", () => {
