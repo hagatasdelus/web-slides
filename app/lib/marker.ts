@@ -1,6 +1,6 @@
 import { isNamedColor } from "./css-colors.ts";
 
-export type SlideLayout = "default" | "title" | "center" | "right";
+export type SlideLayout = "default" | "title" | "center" | "right" | "wide";
 
 export type SlideStyle = {
   bg?: string;
@@ -18,7 +18,7 @@ export type MarkerResult = { ok: true; marker: SlideMarker } | { ok: false; erro
 export const SPEAKER_NOTES_DIRECTIVE = "::speaker-notes::";
 
 const DIRECTIVE = /^::(.*)::$/;
-const LAYOUT_NAMES = new Set<string>(["title", "center", "right"]);
+const LAYOUT_NAMES = new Set<string>(["title", "center", "right", "wide"]);
 const HEX_COLOR = /^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8})$/;
 
 export const isDirectiveLine = (line: string): boolean => DIRECTIVE.test(line);

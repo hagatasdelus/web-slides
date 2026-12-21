@@ -100,6 +100,39 @@ describe("layout markers", () => {
     });
   });
 
+  test("accepts a wide layout marker", () => {
+    expect(parseMarkerLines(["::wide::"])).toEqual({
+      ok: true,
+      marker: { layout: "wide", style: {} },
+    });
+  });
+
+  test("reads a wide layout with style attributes", () => {
+    expect(parseMarkerLines(["::wide bg=#111::"])).toEqual({
+      ok: true,
+      marker: { layout: "wide", style: { bg: "#111" } },
+    });
+    expect(parseMarkerLines(["::wide::", "::size=0.8::"])).toEqual({
+      ok: true,
+      marker: { layout: "wide", style: { size: 0.8 } },
+    });
+  });
+
+  test("rejects wide combined with another layout", () => {
+    expect(parseMarkerLines(["::wide::", "::center::"])).toMatchObject({
+      ok: false,
+      error: "::wide:: cannot be combined with ::center::",
+    });
+    expect(parseMarkerLines(["::center::", "::wide::"])).toMatchObject({
+      ok: false,
+      error: "::center:: cannot be combined with ::wide::",
+    });
+    expect(parseMarkerLines(["::wide center::"])).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("cannot be combined"),
+    });
+  });
+
   test("rejects a second style marker on the same page", () => {
     expect(parseMarkerLines(["::bg=#111::", "::fg=#eee::"])).toMatchObject({
       ok: false,

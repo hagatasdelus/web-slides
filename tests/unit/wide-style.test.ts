@@ -1,0 +1,44 @@
+import { readFileSync } from "node:fs";
+
+import { describe, expect, test } from "vitest";
+
+const css = readFileSync(new URL("../../app/slide.css", import.meta.url), "utf8");
+
+const normalize = (selector: string) => selector.replace(/\s+/g, " ").trim();
+
+const bodyFor = (selector: string) =>
+  [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, selectors]) => normalize(selectors ?? "") === normalize(selector))
+    .map(([, , body]) => body ?? "")
+    .join("\n");
+
+const IMAGE_ONLY =
+  ".slide.wide:not(:has(h1, h2, h3, p, ul, ol, blockquote, pre, table, figcaption))";
+
+describe("wide layout", () => {
+  test("narrows the side padding of a wide slide", () => {
+    expect(bodyFor(".slide.wide")).toContain("padding-inline: 3vw;");
+  });
+
+  test("lets an image in a wide slide grow taller", () => {
+    expect(bodyFor(".slide.wide img")).toContain("max-height: 60cqh;");
+  });
+
+  test("gives an image-only wide slide slimmer padding", () => {
+    expect(bodyFor(IMAGE_ONLY)).toContain("padding: 4vh 3vw;");
+  });
+
+  test("centers and enlarges the image of an image-only wide slide", () => {
+    expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("max-height: 78cqh;");
+    expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("margin: 0 auto;");
+  });
+
+  test("keeps the notes preview padding proportional to its frame", () => {
+    expect(bodyFor(".notes-preview .slide.wide")).toContain("padding-inline: 3cqi;");
+    expect(bodyFor(`.notes-preview ${IMAGE_ONLY}`)).toContain("padding: 4cqh 3cqi;");
+  });
+
+  test("keeps the light table padding", () => {
+    expect(bodyFor(".light-table-frame .slide.wide")).toContain("padding: 0.55rem;");
+  });
+});
