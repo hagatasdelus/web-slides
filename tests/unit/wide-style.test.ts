@@ -12,7 +12,8 @@ const bodyFor = (selector: string) =>
     .map(([, , body]) => body ?? "")
     .join("\n");
 
-const IMAGE_ONLY = ".slide.wide:not(:has(h1, h2, h3, p, ul, ol, blockquote, pre, table)):has(img)";
+const IMAGE_ONLY =
+  ".slide.wide:not(:has(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, table)):has(img)";
 
 describe("wide layout", () => {
   test("narrows the side padding of a wide slide", () => {
@@ -28,7 +29,7 @@ describe("wide layout", () => {
   });
 
   test("maximizes the image within the available box without changing its ratio", () => {
-    expect(bodyFor(`${IMAGE_ONLY} .slide-body`)).toContain("height: 100%;");
+    expect(bodyFor(`${IMAGE_ONLY} .slide-body`)).toMatch(/(?:^|\n)\s*height: 100%;/);
     expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("width: 100%;");
     expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("height: auto;");
     expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("max-height: 100%;");
