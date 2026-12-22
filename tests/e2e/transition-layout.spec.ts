@@ -1,28 +1,25 @@
 import { expect, test } from "./fixtures.ts";
 
-type LayoutEvent = { kind: "read" | "write"; inObserver: boolean; observerId: number };
+type LayoutEvent = { kind: "read" | "write"; inObserver: boolean; deliveryId: number };
 
 const installLayoutProbe = (page: import("playwright").Page) =>
   page.addInitScript(() => {
     const store = window as unknown as {
-      __layoutReads?: string[];
-      __layoutEvents?: { kind: "read" | "write"; inObserver: boolean; observerId: number }[];
+      __layoutEvents?: { kind: "read" | "write"; inObserver: boolean; deliveryId: number }[];
       __roDepth?: number;
-      __roId?: number;
-      __roSeq?: number;
+      __roDelivery?: number;
+      __roDeliverySeq?: number;
     };
-    store.__layoutReads = [];
     store.__layoutEvents = [];
     store.__roDepth = 0;
-    store.__roId = 0;
-    store.__roSeq = 0;
+    store.__roDelivery = 0;
+    store.__roDeliverySeq = 0;
 
-    const recordRead = (label: string) => {
-      store.__layoutReads?.push(label);
+    const recordRead = () => {
       store.__layoutEvents?.push({
         kind: "read",
         inObserver: (store.__roDepth ?? 0) > 0,
-        observerId: store.__roId ?? 0,
+        deliveryId: store.__roDelivery ?? 0,
       });
     };
 
@@ -31,16 +28,18 @@ const installLayoutProbe = (page: import("playwright").Page) =>
       window.ResizeObserver = class extends NativeResizeObserver {
         constructor(callback: ResizeObserverCallback) {
           super((entries, observer) => {
-            store.__roSeq = (store.__roSeq ?? 0) + 1;
-            const observerId = store.__roSeq;
-            const previousId = store.__roId ?? 0;
-            store.__roId = observerId;
+            if ((store.__roDelivery ?? 0) === 0) {
+              store.__roDeliverySeq = (store.__roDeliverySeq ?? 0) + 1;
+              store.__roDelivery = store.__roDeliverySeq;
+              requestAnimationFrame(() => {
+                store.__roDelivery = 0;
+              });
+            }
             store.__roDepth = (store.__roDepth ?? 0) + 1;
             try {
               callback(entries, observer);
             } finally {
               store.__roDepth = (store.__roDepth ?? 1) - 1;
-              store.__roId = previousId;
             }
           });
         }
@@ -58,22 +57,12 @@ const installLayoutProbe = (page: import("playwright").Page) =>
         store.__layoutEvents?.push({
           kind: "write",
           inObserver: true,
-          observerId: store.__roId ?? 0,
+          deliveryId: store.__roDelivery ?? 0,
         });
       }
       return setProperty.call(this, property, value, priority);
     };
 
-    const describe = (value: unknown): string => {
-      if (value instanceof Element) {
-        const className =
-          typeof value.className === "string" && value.className !== ""
-            ? `.${value.className.split(/\s+/).join(".")}`
-            : "";
-        return `${value.tagName.toLowerCase()}${className}`;
-      }
-      return typeof value;
-    };
     const wrapGetter = (proto: object, prop: string) => {
       const descriptor = Object.getOwnPropertyDescriptor(proto, prop);
       if (descriptor === undefined || typeof descriptor.get !== "function") {
@@ -82,9 +71,7 @@ const installLayoutProbe = (page: import("playwright").Page) =>
       Object.defineProperty(proto, prop, {
         ...descriptor,
         get() {
-          recordRead(
-            `${prop}(${describe(this)}) ${new Error().stack?.split("\n")[2]?.trim() ?? ""}`,
-          );
+          recordRead();
           return descriptor.get!.call(this);
         },
       });
@@ -103,9 +90,7 @@ const installLayoutProbe = (page: import("playwright").Page) =>
     }
     const rect = Element.prototype.getBoundingClientRect;
     Element.prototype.getBoundingClientRect = function () {
-      recordRead(
-        `getBoundingClientRect(${describe(this)}) ${new Error().stack?.split("\n")[2]?.trim() ?? ""}`,
-      );
+      recordRead();
       return rect.call(this);
     };
   });
@@ -117,8 +102,7 @@ const readLayoutEvents = (page: import("playwright").Page) =>
 
 const clearLayoutProbe = (page: import("playwright").Page) =>
   page.evaluate(() => {
-    const store = window as unknown as { __layoutReads?: string[]; __layoutEvents?: unknown[] };
-    store.__layoutReads?.splice(0);
+    const store = window as unknown as { __layoutEvents?: unknown[] };
     store.__layoutEvents?.splice(0);
   });
 
@@ -126,16 +110,16 @@ const expectNoForcedLayout = async (page: import("playwright").Page) => {
   const events = await readLayoutEvents(page);
   expect(events.filter((event) => event.kind === "read" && !event.inObserver)).toEqual([]);
 
-  const byObserver = new Map<number, LayoutEvent[]>();
+  const byDelivery = new Map<number, LayoutEvent[]>();
   for (const event of events) {
-    if (!event.inObserver || event.observerId === 0) {
+    if (!event.inObserver || event.deliveryId === 0) {
       continue;
     }
-    const list = byObserver.get(event.observerId) ?? [];
+    const list = byDelivery.get(event.deliveryId) ?? [];
     list.push(event);
-    byObserver.set(event.observerId, list);
+    byDelivery.set(event.deliveryId, list);
   }
-  for (const list of byObserver.values()) {
+  for (const list of byDelivery.values()) {
     const writeAt = list.findIndex((event) => event.kind === "write");
     if (writeAt === -1) {
       continue;
