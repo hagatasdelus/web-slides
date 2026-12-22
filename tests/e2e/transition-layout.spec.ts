@@ -157,3 +157,57 @@ test("keeps embedded posts fitted without reading layout when pages change", asy
   expect(await readLayoutProbe(page)).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("reserves space for inline siblings before an embedded post", async ({ page }) => {
+  const statusId = "1234567890123456789";
+  const figure = `<figure class="embed-x" data-x-post="${statusId}" style="--embed-width: 550px; --embed-height: 617px; --embed-scale: 1"><iframe src="https://platform.x.com/embed/Tweet.html?id=${statusId}&dnt=true&conversation=none" title="X のポスト ${statusId}" loading="lazy" scrolling="no" allowfullscreen referrerpolicy="no-referrer"></iframe></figure>`;
+  const inject = (html: string, pageNumber: number, content: string) =>
+    html.replace(
+      new RegExp(
+        `(<section[^>]*data-page="${pageNumber}"[^>]*><div class="slide-body"><h2>[^<]*</h2>)`,
+      ),
+      `$1<div>${content}${figure}</div>`,
+    );
+
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("**/demo/2/", async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    const withInline = inject(
+      html,
+      2,
+      '<span style="font-size: 200px; line-height: 1">inline</span>',
+    );
+    const withoutInline = inject(withInline, 3, "");
+    await route.fulfill({ response, body: withoutInline });
+  });
+  await page.route(/^https:\/\/platform\.x\.com\//, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><script>parent.postMessage({"twttr.embed":{"method":"twttr.private.resize","params":[{"width":550,"height":617,"data":{"tweet_id":"${statusId}"}}]}},"*")</script>`,
+    }),
+  );
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  const activeFigure = page.locator(".slide.active [data-x-post]");
+  const scaleOf = (locator: import("playwright").Locator) =>
+    locator.evaluate((element) =>
+      Number.parseFloat((element as HTMLElement).style.getPropertyValue("--embed-scale")),
+    );
+
+  await page.goto("/demo/2/");
+  await expect(activeFigure).toHaveAttribute("data-embed-state", "ready", { timeout: 6000 });
+  await expect.poll(() => scaleOf(activeFigure)).toBeLessThan(1);
+  const withInline = await scaleOf(activeFigure);
+
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator('.deck[data-mode="audience"]')).toHaveAttribute("data-page", "3");
+  await expect(activeFigure).toHaveAttribute("data-embed-state", "ready", { timeout: 6000 });
+  await expect.poll(() => scaleOf(activeFigure)).toBeLessThan(1);
+  await waitForPageTransition(page);
+  const withoutInline = await scaleOf(activeFigure);
+
+  expect(withInline).toBeLessThan(withoutInline);
+  expect(errors).toEqual([]);
+});

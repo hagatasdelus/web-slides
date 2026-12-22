@@ -36,6 +36,7 @@ type Geometry = {
   slideHeight: number;
   rowGap: number;
   heights: Map<Element, number>;
+  inline: Set<Element>;
   observer?: ResizeObserver;
 };
 
@@ -172,6 +173,11 @@ function startEmbeds(root: ParentNode): () => void {
     const before = [...body.children].filter(
       (child) => (child.compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
     );
+    const inline = new Set(
+      before.filter(
+        (child) => child instanceof HTMLElement && getComputedStyle(child).display === "inline",
+      ),
+    );
     const geometry: Geometry = {
       slide,
       body,
@@ -179,7 +185,8 @@ function startEmbeds(root: ParentNode): () => void {
       bodyWidth: 0,
       slideHeight: 0,
       rowGap: 0,
-      heights: new Map(before.map((child) => [child, 0])),
+      heights: new Map(),
+      inline,
     };
 
     if (typeof ResizeObserver === "undefined") {
@@ -206,10 +213,22 @@ function startEmbeds(root: ParentNode): () => void {
           continue;
         }
 
+        if (geometry.inline.has(entry.target)) {
+          continue;
+        }
         const height = blockSize(entry);
         if (geometry.heights.get(entry.target) !== height) {
           geometry.heights.set(entry.target, height);
           changed = true;
+        }
+      }
+      if (geometry.bodyWidth > 0 && geometry.slideHeight > 0) {
+        for (const child of geometry.inline) {
+          const height = child instanceof HTMLElement ? child.offsetHeight : 0;
+          if (geometry.heights.get(child) !== height) {
+            geometry.heights.set(child, height);
+            changed = true;
+          }
         }
       }
       if (changed && geometry.bodyWidth > 0 && geometry.slideHeight > 0) {
