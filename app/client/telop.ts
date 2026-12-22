@@ -2,8 +2,7 @@ import { parseTelopScript, telopDurationSeconds, telopSpeed } from "../lib/telop
 
 export type Telop = {
   toggle(): void;
-  show(page: number): void;
-  setRate(rate: number): void;
+  update(next: { page?: number; rate?: number }): void;
   text(): string;
 };
 
@@ -23,71 +22,90 @@ export async function createTelop(
   let rate = 1;
   let bandWidth = 0;
   let lineWidth = 0;
-  let lastDistance: number | undefined;
-  let lastDuration: string | undefined;
+  // Set when the ticker must start over once the line has been measured.
+  let pending = false;
+  let running: { distance: number; duration: number } | undefined;
+  let animation: Animation | undefined;
+
+  const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+
+  const stopTicker = () => {
+    animation?.cancel();
+    animation = undefined;
+    running = undefined;
+  };
+
+  // The end point is relative (cqi and %), so CSS resolves the distance.
+  // The measured widths are only needed to keep the speed constant.
+  const startTicker = () => {
+    if (element.hidden || bandWidth <= 0 || lineWidth <= 0) {
+      return;
+    }
+
+    const distance = bandWidth + lineWidth;
+    const duration = telopDurationSeconds(distance, telopSpeed(rate)) * 1000;
+    if (!pending && running?.distance === distance && running.duration === duration) {
+      return;
+    }
+
+    stopTicker();
+    pending = false;
+    running = { distance, duration };
+    if (reducedMotion?.matches) {
+      return;
+    }
+    animation = line.animate?.([{ translate: "0 0" }, { translate: "calc(-100cqi - 100%) 0" }], {
+      duration,
+      easing: "linear",
+      fill: "both",
+    });
+  };
 
   const observer =
     typeof ResizeObserver === "undefined"
       ? undefined
       : new ResizeObserver((entries) => {
+          let measuredLine = false;
           for (const entry of entries) {
             if (entry.target === element) {
               bandWidth = inlineSize(entry);
             } else if (entry.target === line) {
               lineWidth = inlineSize(entry);
+              measuredLine = true;
             }
           }
-          if (!element.hidden) {
-            updateAnimation(false);
+          if (measuredLine) {
+            pending = false;
+          }
+          if (!pending) {
+            startTicker();
           }
         });
   observer?.observe(element);
   observer?.observe(line);
 
-  const setProperty = (name: string, value: string) => {
-    if (typeof line.style.getPropertyValue === "function") {
-      if (line.style.getPropertyValue(name) === value) {
-        return;
-      }
-    }
-    line.style.setProperty(name, value);
-  };
-
-  const restartAnimation = () => {
-    if (typeof line.getAnimations !== "function") {
-      return;
-    }
-    for (const animation of line.getAnimations()) {
-      animation.currentTime = 0;
-    }
-  };
-
-  const updateAnimation = (restart: boolean) => {
-    if (element.hidden) {
-      return;
-    }
+  const restart = () => {
+    stopTicker();
+    pending = true;
     if (observer === undefined) {
       bandWidth = element.clientWidth;
       lineWidth = line.scrollWidth;
-    } else if (bandWidth <= 0 || lineWidth <= 0) {
+      startTicker();
       return;
     }
-
-    const distance = bandWidth + lineWidth;
-    const duration = telopDurationSeconds(distance, telopSpeed(rate));
-    const durationText = `${duration.toFixed(3)}s`;
-    setProperty("--telop-distance", `${-distance}px`);
-    setProperty("--telop-duration", durationText);
-
-    const changed = distance !== lastDistance || durationText !== lastDuration;
-    lastDistance = distance;
-    lastDuration = durationText;
-    if (restart || changed) {
-      restartAnimation();
-    }
+    // Observing again reports the line even when its width did not change,
+    // after layout and before paint.
+    observer.unobserve(line);
+    observer.observe(line);
   };
 
-  const render = (restart: boolean) => {
+  reducedMotion?.addEventListener("change", () => {
+    if (!element.hidden) {
+      restart();
+    }
+  });
+
+  const render = (force: boolean) => {
     const text = script[String(page)] ?? "";
     const hidden = !visible || text === "";
     const textChanged = line.textContent !== text;
@@ -99,8 +117,10 @@ export async function createTelop(
     if (visibilityChanged) {
       element.hidden = hidden;
     }
-    if (!hidden && (textChanged || visibilityChanged || restart)) {
-      updateAnimation(true);
+    if (hidden) {
+      stopTicker();
+    } else if (force || textChanged || visibilityChanged) {
+      restart();
     }
   };
 
@@ -112,19 +132,12 @@ export async function createTelop(
       visible = !visible;
       render(false);
     },
-    show(target) {
-      const changed = target !== page;
-      page = target;
-      render(changed);
-    },
-    setRate(next) {
-      if (rate === next) {
-        return;
-      }
-      rate = next;
-      if (!element.hidden) {
-        updateAnimation(true);
-      }
+    update(next) {
+      const pageChanged = next.page !== undefined && next.page !== page;
+      const rateChanged = next.rate !== undefined && next.rate !== rate;
+      page = next.page ?? page;
+      rate = next.rate ?? rate;
+      render(pageChanged || rateChanged);
     },
     text() {
       return script[String(page)] ?? "";

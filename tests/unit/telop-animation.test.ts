@@ -24,6 +24,10 @@ class FakeResizeObserver {
     this.targets.push(target);
   }
 
+  unobserve(target: object) {
+    this.targets = this.targets.filter((item) => item !== target);
+  }
+
   disconnect() {}
 
   static report(bandWidth: number, lineWidth: number) {
@@ -36,63 +40,56 @@ class FakeResizeObserver {
           borderBoxSize: [{ inlineSize: width, blockSize: 0 }],
         };
       });
-      if (entries.length > 0) {
-        observer.callback(entries);
-      }
+      observer.callback(entries);
     }
   }
 }
 
 let bandRef: object;
 
-const createHarness = () => {
-  const writes: string[] = [];
-  const animationWrites: string[] = [];
-  const values = new Map<string, string>();
-  const animations = [{ currentTime: 123 }];
-  const reads = { band: 0, line: 0, offset: 0 };
-  let animation = "";
+const createHarness = async (script: Record<string, string>) => {
+  stubScript(script);
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  const started: { duration: number; cancelled: boolean }[] = [];
+  const reads = { count: 0 };
 
   const line = {
     textContent: "",
-    getAnimations: () => animations,
+    animate(_frames: unknown, options: { duration: number }) {
+      const animation = { duration: options.duration, cancelled: false };
+      started.push(animation);
+      return {
+        cancel() {
+          animation.cancelled = true;
+        },
+      };
+    },
     get scrollWidth() {
-      reads.line += 1;
+      reads.count += 1;
       return 200;
-    },
-    get offsetWidth() {
-      reads.offset += 1;
-      return 0;
-    },
-    style: {
-      get animation() {
-        return animation;
-      },
-      set animation(value: string) {
-        animation = value;
-        animationWrites.push(value);
-      },
-      setProperty(name: string, value: string) {
-        writes.push(name);
-        values.set(name, value);
-      },
-      getPropertyValue(name: string) {
-        return values.get(name) ?? "";
-      },
     },
   };
   const band = {
     hidden: true,
     querySelector: () => line,
     get clientWidth() {
-      reads.band += 1;
+      reads.count += 1;
       return 800;
     },
   };
   bandRef = band;
 
-  return { band, line, animations, reads, writes, animationWrites, values };
+  const telop = await createTelop("demo", band as unknown as HTMLElement, true);
+  if (telop === undefined) {
+    throw new Error("expected a telop");
+  }
+  telop.update({ page: 1 });
+  FakeResizeObserver.report(800, 300);
+
+  return { telop, band, line, started, reads };
 };
+
+const seconds = (ms: number | undefined) => ((ms ?? 0) / 1000).toFixed(3);
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -100,137 +97,64 @@ afterEach(() => {
 });
 
 describe("telop animation", () => {
-  test("does not read layout when the page changes", async () => {
-    stubScript({ "1": "first line", "2": "second line" });
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    const { band, line, reads, writes, values } = createHarness();
+  test("starts from the new line width without reading layout", async () => {
+    const { telop, started, reads } = await createHarness({ "1": "first", "2": "second" });
 
-    const telop = await createTelop("demo", band as unknown as HTMLElement, true);
-    if (telop === undefined) {
-      throw new Error("expected a telop");
-    }
-
-    telop.show(1);
-    FakeResizeObserver.report(800, 300);
-    reads.band = 0;
-    reads.line = 0;
-    reads.offset = 0;
-    writes.length = 0;
-
-    telop.show(2);
+    telop.update({ page: 2 });
+    expect(started).toHaveLength(1);
     FakeResizeObserver.report(800, 350);
 
-    expect(reads).toEqual({ band: 0, line: 0, offset: 0 });
-    expect(writes.length).toBeGreaterThan(0);
-    expect(line.textContent).toBe("second line");
-    expect(values.get("--telop-distance")).toBe("-1150px");
-    expect(values.get("--telop-duration")).toBe("6.389s");
+    expect(started).toHaveLength(2);
+    expect(started[0]?.cancelled).toBe(true);
+    expect(seconds(started[1]?.duration)).toBe("6.389");
+    expect(reads.count).toBe(0);
   });
 
-  test("restarts the ticker without forcing a reflow", async () => {
-    stubScript({ "1": "first line" });
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    const { band, animations, reads, animationWrites } = createHarness();
+  test("restarts even when the next line has the same width", async () => {
+    const { telop, started } = await createHarness({ "1": "first", "2": "other" });
 
-    const telop = await createTelop("demo", band as unknown as HTMLElement, true);
-    if (telop === undefined) {
-      throw new Error("expected a telop");
-    }
-
-    telop.show(1);
+    telop.update({ page: 2 });
     FakeResizeObserver.report(800, 300);
 
-    expect(reads.offset).toBe(0);
-    expect(animations[0]?.currentTime).toBe(0);
-    expect(animationWrites).toEqual([]);
+    expect(started).toHaveLength(2);
   });
 
-  test("ignores a rate update that does not change the speed", async () => {
-    stubScript({ "1": "first line" });
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    const { band, reads, writes } = createHarness();
+  test("ignores an update that changes nothing", async () => {
+    const { telop, started } = await createHarness({ "1": "first" });
 
-    const telop = await createTelop("demo", band as unknown as HTMLElement, true);
-    if (telop === undefined) {
-      throw new Error("expected a telop");
-    }
-
-    telop.show(1);
+    telop.update({ page: 1, rate: 1 });
     FakeResizeObserver.report(800, 300);
-    reads.band = 0;
-    reads.line = 0;
-    reads.offset = 0;
-    writes.length = 0;
 
-    telop.setRate(1);
+    expect(started).toHaveLength(1);
+  });
 
-    expect(reads).toEqual({ band: 0, line: 0, offset: 0 });
-    expect(writes).toEqual([]);
+  test("restarts once when the page and the rate change together", async () => {
+    const { telop, started } = await createHarness({ "1": "first", "2": "second" });
+
+    telop.update({ rate: 2 });
+    FakeResizeObserver.report(800, 300);
+    telop.update({ page: 2, rate: 1 });
+    FakeResizeObserver.report(800, 300);
+
+    expect(started.map((item) => seconds(item.duration))).toEqual(["6.111", "3.056", "6.111"]);
   });
 
   test("recalculates the duration when the band is resized", async () => {
-    stubScript({ "1": "first line" });
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    const { band, values, animations } = createHarness();
+    const { started } = await createHarness({ "1": "first" });
 
-    const telop = await createTelop("demo", band as unknown as HTMLElement, true);
-    if (telop === undefined) {
-      throw new Error("expected a telop");
-    }
-
-    telop.show(1);
-    FakeResizeObserver.report(800, 300);
-    animations[0]!.currentTime = 500;
     FakeResizeObserver.report(1000, 300);
 
-    expect(values.get("--telop-distance")).toBe("-1300px");
-    expect(values.get("--telop-duration")).toBe("7.222s");
-    expect(animations[0]?.currentTime).toBe(0);
+    expect(seconds(started[1]?.duration)).toBe("7.222");
   });
 
   test("stops the ticker while a page has no script", async () => {
-    stubScript({ "1": "first line" });
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    const { band, line, animations, writes } = createHarness();
+    const { telop, band, started } = await createHarness({ "1": "first" });
 
-    const telop = await createTelop("demo", band as unknown as HTMLElement, true);
-    if (telop === undefined) {
-      throw new Error("expected a telop");
-    }
-
-    telop.show(1);
-    FakeResizeObserver.report(800, 300);
-    animations[0]!.currentTime = 500;
-    writes.length = 0;
-
-    telop.show(2);
+    telop.update({ page: 2 });
+    FakeResizeObserver.report(0, 0);
 
     expect(band.hidden).toBe(true);
-    expect(line.textContent).toBe("");
-    expect(writes).toEqual([]);
-    expect(animations[0]?.currentTime).toBe(500);
-
-    FakeResizeObserver.report(0, 0);
-    expect(animations[0]?.currentTime).toBe(500);
-  });
-
-  test("changes the speed and restarts when the rate changes", async () => {
-    stubScript({ "1": "first line" });
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    const { band, animations, values } = createHarness();
-
-    const telop = await createTelop("demo", band as unknown as HTMLElement, true);
-    if (telop === undefined) {
-      throw new Error("expected a telop");
-    }
-
-    telop.show(1);
-    FakeResizeObserver.report(800, 300);
-    animations[0]!.currentTime = 400;
-
-    telop.setRate(2);
-
-    expect(values.get("--telop-duration")).toBe("3.056s");
-    expect(animations[0]?.currentTime).toBe(0);
+    expect(started).toHaveLength(1);
+    expect(started[0]?.cancelled).toBe(true);
   });
 });

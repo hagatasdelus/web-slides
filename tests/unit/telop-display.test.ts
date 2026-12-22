@@ -36,13 +36,13 @@ describe("telop display flag", () => {
       throw new Error("expected a telop");
     }
 
-    telop.show(1);
+    telop.update({ page: 1 });
     expect(band.hidden).toBe(true);
 
     telop.toggle();
     expect(band.hidden).toBe(true);
 
-    telop.setRate(1.5);
+    telop.update({ rate: 1.5 });
     expect(band.hidden).toBe(true);
 
     expect(telop.text()).toBe("first line");
@@ -58,7 +58,7 @@ describe("telop display flag", () => {
       throw new Error("expected a telop");
     }
 
-    telop.show(1);
+    telop.update({ page: 1 });
     expect(band.hidden).toBe(false);
     expect(line.textContent).toBe("first line");
 

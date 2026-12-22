@@ -817,6 +817,7 @@ html[data-theme="dark"] .code-highlight .shiki span {
   align-items: center;
   height: 2.1em;
   overflow: hidden;
+  container-type: inline-size;
   background: #fafafa;
   color: #111;
   font-size: clamp(20px, 3.6vh, 38px);
@@ -835,17 +836,6 @@ html[data-theme="dark"] .code-highlight .shiki span {
   padding-inline: 1em;
   white-space: nowrap;
   translate: 0 0;
-  animation: telop-scroll var(--telop-duration, 0s) linear both;
-}
-
-@keyframes telop-scroll {
-  from {
-    translate: 0 0;
-  }
-
-  to {
-    translate: var(--telop-distance, 0) 0;
-  }
 }
 
 .light-table {
@@ -1051,6 +1041,5 @@ html[data-vertical="true"] .telop {
 @media (prefers-reduced-motion: reduce) {
   .telop-line {
     left: 0;
-    animation: none;
   }
 }

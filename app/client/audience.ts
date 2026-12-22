@@ -76,8 +76,7 @@ export function mountAudience(deck: HTMLElement): void {
     dot.show(null);
     if (telopScript !== undefined) {
       void telopScript.then((telop) => {
-        telop?.setRate(1);
-        telop?.show(page);
+        telop?.update({ page, rate: 1 });
       });
     }
     if (voiceOn) {
@@ -121,14 +120,14 @@ export function mountAudience(deck: HTMLElement): void {
     }
 
     speech.play(target, telop?.text() ?? "");
-    telop?.setRate(speech.isSpeaking() ? SPEECH_RATE : 1);
+    telop?.update({ rate: speech.isSpeaking() ? SPEECH_RATE : 1 });
   };
 
   const toggleVoice = () => {
     voiceOn = !voiceOn;
     if (!voiceOn) {
       speech.stop();
-      void telopScript?.then((telop) => telop?.setRate(1));
+      void telopScript?.then((telop) => telop?.update({ rate: 1 }));
       return;
     }
 
