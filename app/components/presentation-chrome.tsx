@@ -31,7 +31,7 @@ export function PresentationProgress({ entry, page }: PresentationProgressProps)
       class="progress"
       data-progress
       aria-hidden="true"
-      style={`width: ${(ratio * 100).toFixed(2)}%`}
+      style={`transform: scaleX(${ratio.toFixed(4)})`}
     />
   );
 }

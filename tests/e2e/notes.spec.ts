@@ -17,6 +17,17 @@ test("hides the next preview on the last page", async ({ page }) => {
   await expect(page.locator(shown(".notes-preview-next"))).toHaveCount(0);
 });
 
+test("keeps the previews still without an entrance animation", async ({ page }) => {
+  await page.goto("/demo/notes/2/");
+
+  const names = await page
+    .locator(".notes-group:not([hidden]) .slide")
+    .evaluateAll((elements) => elements.map((element) => getComputedStyle(element).animationName));
+
+  expect(names.length).toBeGreaterThan(0);
+  expect(names.every((name) => name === "none")).toBe(true);
+});
+
 test("keeps the notes out of the audience page", async ({ page }) => {
   const response = await page.goto("/demo/7/");
 

@@ -483,11 +483,13 @@ html[data-theme="dark"] .code-highlight .shiki span {
   position: fixed;
   bottom: 0;
   left: 0;
+  width: 100%;
   height: 4px;
   background: var(--accent);
   z-index: 3;
   pointer-events: none;
-  transition: width 250ms cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: left;
+  transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .help {
@@ -709,6 +711,7 @@ html[data-theme="dark"] .code-highlight .shiki span {
   flex-direction: column;
   justify-content: center;
   padding: 6cqh 8cqi 11cqh;
+  animation: none;
 }
 
 .notes-preview .slide.wide {
@@ -814,6 +817,7 @@ html[data-theme="dark"] .code-highlight .shiki span {
   align-items: center;
   height: 2.1em;
   overflow: hidden;
+  container-type: inline-size;
   background: #fafafa;
   color: #111;
   font-size: clamp(20px, 3.6vh, 38px);
@@ -832,17 +836,6 @@ html[data-theme="dark"] .code-highlight .shiki span {
   padding-inline: 1em;
   white-space: nowrap;
   translate: 0 0;
-  animation: telop-scroll var(--telop-duration, 0s) linear both;
-}
-
-@keyframes telop-scroll {
-  from {
-    translate: 0 0;
-  }
-
-  to {
-    translate: var(--telop-distance, 0) 0;
-  }
 }
 
 .light-table {
@@ -1048,6 +1041,5 @@ html[data-vertical="true"] .telop {
 @media (prefers-reduced-motion: reduce) {
   .telop-line {
     left: 0;
-    animation: none;
   }
 }

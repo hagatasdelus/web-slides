@@ -59,7 +59,7 @@ export function mountAudience(deck: HTMLElement): void {
       counter.textContent = `${page} / ${total}`;
     }
     if (progress !== null) {
-      progress.style.width = `${((page / total) * 100).toFixed(2)}%`;
+      progress.style.transform = `scaleX(${(page / total).toFixed(4)})`;
     }
   };
 
@@ -74,9 +74,10 @@ export function mountAudience(deck: HTMLElement): void {
     }
     speech.stop();
     dot.show(null);
-    void telopScript?.then((telop) => telop?.setRate(1));
     if (telopScript !== undefined) {
-      void telopScript.then((telop) => telop?.show(page));
+      void telopScript.then((telop) => {
+        telop?.update({ page, rate: 1 });
+      });
     }
     if (voiceOn) {
       void playVoice(page);
@@ -119,14 +120,14 @@ export function mountAudience(deck: HTMLElement): void {
     }
 
     speech.play(target, telop?.text() ?? "");
-    telop?.setRate(speech.isSpeaking() ? SPEECH_RATE : 1);
+    telop?.update({ rate: speech.isSpeaking() ? SPEECH_RATE : 1 });
   };
 
   const toggleVoice = () => {
     voiceOn = !voiceOn;
     if (!voiceOn) {
       speech.stop();
-      void telopScript?.then((telop) => telop?.setRate(1));
+      void telopScript?.then((telop) => telop?.update({ rate: 1 }));
       return;
     }
 

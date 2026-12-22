@@ -37,8 +37,8 @@ function startEmbeds(root: ParentNode): () => void {
   const reported = new Map<HTMLElement, EmbedSize>();
   const shown = new Set<HTMLElement>();
   const waiting = new Map<HTMLElement, Waiting>();
-  const observers: ResizeObserver[] = [];
-  const frames = new Map<HTMLElement, number>();
+  const rooms = new Map<HTMLElement, EmbedSize | undefined>();
+  let observer: ResizeObserver | undefined;
 
   const pending = (figure: HTMLElement): Waiting => {
     let state = waiting.get(figure);
@@ -64,14 +64,23 @@ function startEmbeds(root: ParentNode): () => void {
     state.quiet = setTimeout(() => show(figure), QUIET_MS);
   };
 
+  const refreshRoom = (figure: HTMLElement) => {
+    if (observer === undefined) {
+      rooms.set(figure, measureRoom(figure));
+    }
+  };
+
   const apply = (figure: HTMLElement) => {
     const size = shown.has(figure)
       ? (reported.get(figure) ?? EMBED_DEFAULT_SIZE)
       : EMBED_DEFAULT_SIZE;
-    const scaled = fitEmbed({ natural: size, available: room(figure) });
-
     setStyle(figure, "--embed-width", `${size.width}px`);
     setStyle(figure, "--embed-height", `${size.height}px`);
+    const available = rooms.get(figure);
+    if (available === undefined) {
+      return;
+    }
+    const scaled = fitEmbed({ natural: size, available });
     setStyle(figure, "--embed-scale", String(scaled.scale));
   };
 
@@ -83,6 +92,7 @@ function startEmbeds(root: ParentNode): () => void {
     shown.add(figure);
     clearTimers(figure);
     figure.dataset.embedState = "ready";
+    refreshRoom(figure);
     apply(figure);
   };
 
@@ -101,30 +111,65 @@ function startEmbeds(root: ParentNode): () => void {
           };
 
     reported.set(figure, size);
+    refreshRoom(figure);
     apply(figure);
     waitForQuiet(figure);
   };
 
+  if (typeof ResizeObserver === "undefined") {
+    for (const figure of figures) {
+      rooms.set(figure, measureRoom(figure));
+      apply(figure);
+    }
+  } else {
+    const watchers = new Map<Element, Set<HTMLElement>>();
+    const resizeObserver = new ResizeObserver((entries) => {
+      const affected = new Set<HTMLElement>();
+      for (const entry of entries) {
+        for (const figure of watchers.get(entry.target) ?? []) {
+          affected.add(figure);
+        }
+      }
+      const measured = [...affected].map((figure) => ({
+        figure,
+        available: measureRoom(figure),
+      }));
+      for (const { figure, available } of measured) {
+        rooms.set(figure, available);
+      }
+      for (const { figure } of measured) {
+        apply(figure);
+      }
+    });
+    observer = resizeObserver;
+    for (const figure of figures) {
+      const slide = figure.closest<HTMLElement>(".slide");
+      const body = figure.parentElement;
+      if (slide === null || body === null) {
+        continue;
+      }
+      const watch = (target: Element) => {
+        let set = watchers.get(target);
+        if (set === undefined) {
+          set = new Set();
+          watchers.set(target, set);
+          resizeObserver.observe(target);
+        }
+        set.add(figure);
+      };
+      watch(slide);
+      watch(body);
+      for (const child of body.children) {
+        if ((child.compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0) {
+          watch(child);
+        }
+      }
+    }
+  }
+
   for (const figure of figures) {
-    apply(figure);
     figure.dataset.embedState = "loading";
     pending(figure).giveUp = setTimeout(() => show(figure), GIVE_UP_MS);
-
-    const body = figure.closest(".slide-body");
-    if (body !== null && typeof ResizeObserver !== "undefined") {
-      const observer = new ResizeObserver(() => {
-        if (frames.has(figure)) {
-          return;
-        }
-        const frame = requestAnimationFrame(() => {
-          frames.delete(figure);
-          apply(figure);
-        });
-        frames.set(figure, frame);
-      });
-      observer.observe(body);
-      observers.push(observer);
-    }
   }
 
   const accept = (origin: string, data: unknown) => {
@@ -154,13 +199,7 @@ function startEmbeds(root: ParentNode): () => void {
 
   return () => {
     window.removeEventListener("message", listen);
-    for (const observer of observers) {
-      observer.disconnect();
-    }
-    for (const frame of frames.values()) {
-      cancelAnimationFrame(frame);
-    }
-    frames.clear();
+    observer?.disconnect();
     for (const figure of figures) {
       clearTimers(figure);
     }
@@ -173,11 +212,21 @@ function setStyle(figure: HTMLElement, property: string, value: string): void {
   }
 }
 
-function room(figure: HTMLElement): EmbedSize {
+function measureRoom(figure: HTMLElement): EmbedSize | undefined {
   const slide = figure.closest<HTMLElement>(".slide");
   const body = figure.parentElement;
   if (slide === null || body === null) {
-    return { width: 0, height: 0 };
+    return undefined;
+  }
+
+  const slideHeight = slide.clientHeight;
+  const bodyWidth = body.clientWidth;
+  if (slideHeight <= 0 || bodyWidth <= 0) {
+    return undefined;
+  }
+
+  if (document.documentElement.dataset.vertical === "true") {
+    return { width: bodyWidth, height: Number.POSITIVE_INFINITY };
   }
 
   const padding = getComputedStyle(slide);
@@ -189,14 +238,10 @@ function room(figure: HTMLElement): EmbedSize {
   const rowGap = Number.parseFloat(spacing.rowGap);
   const gaps = before.length * (Number.isFinite(rowGap) ? rowGap : 0);
 
-  if (document.documentElement.dataset.vertical === "true") {
-    return { width: body.clientWidth, height: Number.POSITIVE_INFINITY };
-  }
-
   return {
-    width: body.clientWidth,
+    width: bodyWidth,
     height:
-      slide.clientHeight -
+      slideHeight -
       Number.parseFloat(padding.paddingTop) -
       Number.parseFloat(padding.paddingBottom) -
       used -
