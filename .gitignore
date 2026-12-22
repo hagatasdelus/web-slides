@@ -5,11 +5,11 @@ playwright-report/
 
 .agents/
 .auto/
-.issues
-.research
+/.issues
+/.research
 .leak-guard-patterns
 
-docs
-policy
+/docs
+/policy
 
-opensrc
+/opensrc
