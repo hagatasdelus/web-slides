@@ -10,7 +10,7 @@ Perform development and modifications while cycling through the Red/Green stages
 
 ## Development Style
 
-- Basically develop using TDD. Proceed in the order of exploration, Red, Green.
+- Basically develop using TDD. Proceed in the order of exploration, Red, Green, Refactoring.
 - If instructions or requirements are unclear, ask questions to clarify them before taking action.
 - Express specifications in both documents and test cases; if there is a discrepancy, prioritize the tests for review.
 
