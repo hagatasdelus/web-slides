@@ -47,9 +47,11 @@ let bandRef: object;
 
 const createHarness = () => {
   const writes: string[] = [];
+  const animationWrites: string[] = [];
   const values = new Map<string, string>();
   const animations = [{ currentTime: 123 }];
   const reads = { band: 0, line: 0, offset: 0 };
+  let animation = "";
 
   const line = {
     textContent: "",
@@ -63,7 +65,13 @@ const createHarness = () => {
       return 0;
     },
     style: {
-      animation: "",
+      get animation() {
+        return animation;
+      },
+      set animation(value: string) {
+        animation = value;
+        animationWrites.push(value);
+      },
       setProperty(name: string, value: string) {
         writes.push(name);
         values.set(name, value);
@@ -83,7 +91,7 @@ const createHarness = () => {
   };
   bandRef = band;
 
-  return { band, line, animations, reads, writes, values };
+  return { band, line, animations, reads, writes, animationWrites, values };
 };
 
 afterEach(() => {
@@ -122,7 +130,7 @@ describe("telop animation", () => {
   test("restarts the ticker without forcing a reflow", async () => {
     stubScript({ "1": "first line" });
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    const { band, line, animations, reads } = createHarness();
+    const { band, animations, reads, animationWrites } = createHarness();
 
     const telop = await createTelop("demo", band as unknown as HTMLElement, true);
     if (telop === undefined) {
@@ -134,7 +142,7 @@ describe("telop animation", () => {
 
     expect(reads.offset).toBe(0);
     expect(animations[0]?.currentTime).toBe(0);
-    expect(line.style.animation).toBe("");
+    expect(animationWrites).toEqual([]);
   });
 
   test("ignores a rate update that does not change the speed", async () => {

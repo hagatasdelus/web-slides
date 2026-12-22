@@ -63,6 +63,14 @@ const clearLayoutProbe = (page: import("playwright").Page) =>
     }
   });
 
+const waitForPageTransition = async (page: import("playwright").Page) => {
+  await page.evaluate(async () => {
+    const slide = document.querySelector<HTMLElement>(".slide.active");
+    await Promise.all((slide?.getAnimations() ?? []).map((animation) => animation.finished));
+  });
+  await page.waitForTimeout(50);
+};
+
 test("does not read layout while switching pages with the telop visible", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await installLayoutProbe(page);
@@ -73,14 +81,14 @@ test("does not read layout while switching pages with the telop visible", async 
   await clearLayoutProbe(page);
   await page.keyboard.press("ArrowRight");
   await expect(page.locator('.deck[data-mode="audience"]')).toHaveAttribute("data-page", "3");
-  await page.waitForTimeout(250);
+  await waitForPageTransition(page);
   expect(await readLayoutProbe(page)).toEqual([]);
 
   await clearLayoutProbe(page);
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowLeft");
-  await page.waitForTimeout(250);
+  await waitForPageTransition(page);
   expect(await readLayoutProbe(page)).toEqual([]);
 });
 
@@ -127,7 +135,7 @@ test("keeps embedded posts fitted without reading layout when pages change", asy
   await page.keyboard.press("ArrowRight");
   await expect(page.locator('.deck[data-mode="audience"]')).toHaveAttribute("data-page", "3");
   await expect.poll(() => scaleOf(activeFigure)).toBeLessThan(1);
-  await page.waitForTimeout(250);
+  await waitForPageTransition(page);
   expect(await readLayoutProbe(page)).toEqual([]);
   expect(await scaleOf(page.locator('.slide[data-page="2"] [data-x-post]'))).toBeCloseTo(
     pageTwoScale,
@@ -137,7 +145,7 @@ test("keeps embedded posts fitted without reading layout when pages change", asy
   await clearLayoutProbe(page);
   await page.keyboard.press("ArrowLeft");
   await expect(page.locator('.deck[data-mode="audience"]')).toHaveAttribute("data-page", "2");
-  await page.waitForTimeout(250);
+  await waitForPageTransition(page);
   expect(await readLayoutProbe(page)).toEqual([]);
   expect(await scaleOf(activeFigure)).toBeCloseTo(pageTwoScale, 3);
 
