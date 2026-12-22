@@ -276,3 +276,40 @@ test("reserves space for inline siblings before an embedded post", async ({ page
   expect(withInline).toBeLessThan(withoutInline);
   expect(errors).toEqual([]);
 });
+
+test("keeps reported dimensions on a hidden post without ResizeObserver", async ({ page }) => {
+  await page.addInitScript(() => {
+    delete (window as unknown as { ResizeObserver?: unknown }).ResizeObserver;
+  });
+  const statusId = "1234567890123456789";
+  const figure = `<figure class="embed-x" data-x-post="${statusId}" style="--embed-width: 550px; --embed-height: 617px; --embed-scale: 1"><iframe src="https://platform.x.com/embed/Tweet.html?id=${statusId}&dnt=true&conversation=none" title="X のポスト ${statusId}" loading="lazy" scrolling="no" allowfullscreen referrerpolicy="no-referrer"></iframe></figure>`;
+  const inject = (html: string, pageNumber: number) =>
+    html.replace(
+      new RegExp(
+        `(<section[^>]*data-page="${pageNumber}"[^>]*><div class="slide-body"><h2>[^<]*</h2>)`,
+      ),
+      `$1${figure}`,
+    );
+
+  await page.route("**/demo/2/", async (route) => {
+    const response = await route.fetch();
+    const body = inject(inject(await response.text(), 2), 3);
+    await route.fulfill({ response, body });
+  });
+  await page.route(/^https:\/\/platform\.x\.com\//, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><script>parent.postMessage({"twttr.embed":{"method":"twttr.private.resize","params":[{"width":550,"height":900,"data":{"tweet_id":"${statusId}"}}]}},"*")</script>`,
+    }),
+  );
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/demo/2/");
+
+  const hiddenFigure = page.locator('.slide[data-page="3"] [data-x-post]');
+  await expect(hiddenFigure).toHaveAttribute("data-embed-state", "ready", { timeout: 6000 });
+  const height = () =>
+    hiddenFigure.evaluate((element) =>
+      (element as HTMLElement).style.getPropertyValue("--embed-height"),
+    );
+  await expect.poll(height).toBe("900px");
+});

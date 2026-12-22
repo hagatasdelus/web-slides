@@ -37,6 +37,7 @@ function startEmbeds(root: ParentNode): () => void {
   const reported = new Map<HTMLElement, EmbedSize>();
   const shown = new Set<HTMLElement>();
   const waiting = new Map<HTMLElement, Waiting>();
+  const rooms = new Map<HTMLElement, EmbedSize | undefined>();
   let observer: ResizeObserver | undefined;
 
   const pending = (figure: HTMLElement): Waiting => {
@@ -63,27 +64,24 @@ function startEmbeds(root: ParentNode): () => void {
     state.quiet = setTimeout(() => show(figure), QUIET_MS);
   };
 
-  const apply = (figure: HTMLElement, available = measureRoom(figure)) => {
-    if (available === undefined) {
-      return;
+  const refreshRoom = (figure: HTMLElement) => {
+    if (observer === undefined) {
+      rooms.set(figure, measureRoom(figure));
     }
+  };
+
+  const apply = (figure: HTMLElement) => {
     const size = shown.has(figure)
       ? (reported.get(figure) ?? EMBED_DEFAULT_SIZE)
       : EMBED_DEFAULT_SIZE;
-    const scaled = fitEmbed({ natural: size, available });
-
     setStyle(figure, "--embed-width", `${size.width}px`);
     setStyle(figure, "--embed-height", `${size.height}px`);
-    setStyle(figure, "--embed-scale", String(scaled.scale));
-  };
-
-  const applyAll = () => {
-    const rooms = figures.map((figure) => ({ figure, available: measureRoom(figure) }));
-    for (const { figure, available } of rooms) {
-      if (available !== undefined) {
-        apply(figure, available);
-      }
+    const available = rooms.get(figure);
+    if (available === undefined) {
+      return;
     }
+    const scaled = fitEmbed({ natural: size, available });
+    setStyle(figure, "--embed-scale", String(scaled.scale));
   };
 
   const show = (figure: HTMLElement) => {
@@ -94,6 +92,7 @@ function startEmbeds(root: ParentNode): () => void {
     shown.add(figure);
     clearTimers(figure);
     figure.dataset.embedState = "ready";
+    refreshRoom(figure);
     apply(figure);
   };
 
@@ -112,27 +111,57 @@ function startEmbeds(root: ParentNode): () => void {
           };
 
     reported.set(figure, size);
+    refreshRoom(figure);
     apply(figure);
     waitForQuiet(figure);
   };
 
   if (typeof ResizeObserver === "undefined") {
     for (const figure of figures) {
+      rooms.set(figure, measureRoom(figure));
       apply(figure);
     }
   } else {
-    observer = new ResizeObserver(applyAll);
+    const watchers = new Map<Element, Set<HTMLElement>>();
+    const resizeObserver = new ResizeObserver((entries) => {
+      const affected = new Set<HTMLElement>();
+      for (const entry of entries) {
+        for (const figure of watchers.get(entry.target) ?? []) {
+          affected.add(figure);
+        }
+      }
+      const measured = [...affected].map((figure) => ({
+        figure,
+        available: measureRoom(figure),
+      }));
+      for (const { figure, available } of measured) {
+        rooms.set(figure, available);
+      }
+      for (const { figure } of measured) {
+        apply(figure);
+      }
+    });
+    observer = resizeObserver;
     for (const figure of figures) {
       const slide = figure.closest<HTMLElement>(".slide");
       const body = figure.parentElement;
       if (slide === null || body === null) {
         continue;
       }
-      observer.observe(slide);
-      observer.observe(body);
+      const watch = (target: Element) => {
+        let set = watchers.get(target);
+        if (set === undefined) {
+          set = new Set();
+          watchers.set(target, set);
+          resizeObserver.observe(target);
+        }
+        set.add(figure);
+      };
+      watch(slide);
+      watch(body);
       for (const child of body.children) {
         if ((child.compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0) {
-          observer.observe(child);
+          watch(child);
         }
       }
     }
