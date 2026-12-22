@@ -157,4 +157,15 @@ describe("telop animation", () => {
     expect(started).toHaveLength(1);
     expect(started[0]?.cancelled).toBe(true);
   });
+
+  test("restarts after the band is temporarily hidden", async () => {
+    const { started } = await createHarness({ "1": "first" });
+
+    FakeResizeObserver.report(0, 0);
+    expect(started[0]?.cancelled).toBe(true);
+
+    FakeResizeObserver.report(800, 300);
+    expect(started).toHaveLength(2);
+    expect(seconds(started[1]?.duration)).toBe("6.111");
+  });
 });

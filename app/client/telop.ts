@@ -39,6 +39,7 @@ export async function createTelop(
   // The measured widths are only needed to keep the speed constant.
   const startTicker = () => {
     if (element.hidden || bandWidth <= 0 || lineWidth <= 0) {
+      stopTicker();
       return;
     }
 
