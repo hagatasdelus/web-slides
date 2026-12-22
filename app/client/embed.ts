@@ -28,18 +28,6 @@ if (import.meta.hot !== undefined) {
 
 type Waiting = { quiet?: ReturnType<typeof setTimeout>; giveUp?: ReturnType<typeof setTimeout> };
 
-type Geometry = {
-  slide: HTMLElement;
-  body: HTMLElement;
-  before: Element[];
-  bodyWidth: number;
-  slideHeight: number;
-  rowGap: number;
-  heights: Map<Element, number>;
-  inline: Set<Element>;
-  observer?: ResizeObserver;
-};
-
 function startEmbeds(root: ParentNode): () => void {
   const figures = [...root.querySelectorAll<HTMLElement>("[data-x-post]")];
   if (figures.length === 0) {
@@ -49,10 +37,7 @@ function startEmbeds(root: ParentNode): () => void {
   const reported = new Map<HTMLElement, EmbedSize>();
   const shown = new Set<HTMLElement>();
   const waiting = new Map<HTMLElement, Waiting>();
-  const observers: ResizeObserver[] = [];
-  const geometries = new Map<HTMLElement, Geometry>();
-  const scheduled = new Set<HTMLElement>();
-  let active = true;
+  let observer: ResizeObserver | undefined;
 
   const pending = (figure: HTMLElement): Waiting => {
     let state = waiting.get(figure);
@@ -78,48 +63,7 @@ function startEmbeds(root: ParentNode): () => void {
     state.quiet = setTimeout(() => show(figure), QUIET_MS);
   };
 
-  const scheduleApply = (figure: HTMLElement) => {
-    if (scheduled.has(figure)) {
-      return;
-    }
-    scheduled.add(figure);
-    queueMicrotask(() => {
-      scheduled.delete(figure);
-      if (active) {
-        apply(figure);
-      }
-    });
-  };
-
-  const roomOf = (figure: HTMLElement): EmbedSize | undefined => {
-    const geometry = geometries.get(figure);
-    if (geometry === undefined) {
-      return measureRoom(figure);
-    }
-    if (geometry.observer === undefined) {
-      return measureRoom(figure);
-    }
-    if (geometry.bodyWidth <= 0 || geometry.slideHeight <= 0) {
-      return undefined;
-    }
-    if (document.documentElement.dataset.vertical === "true") {
-      return { width: geometry.bodyWidth, height: Number.POSITIVE_INFINITY };
-    }
-
-    const gaps = geometry.before.length * geometry.rowGap;
-    let used = 0;
-    for (const child of geometry.before) {
-      used += geometry.heights.get(child) ?? 0;
-    }
-
-    return {
-      width: geometry.bodyWidth,
-      height: geometry.slideHeight - used - gaps,
-    };
-  };
-
-  const apply = (figure: HTMLElement) => {
-    const available = roomOf(figure);
+  const apply = (figure: HTMLElement, available = measureRoom(figure)) => {
     if (available === undefined) {
       return;
     }
@@ -131,6 +75,15 @@ function startEmbeds(root: ParentNode): () => void {
     setStyle(figure, "--embed-width", `${size.width}px`);
     setStyle(figure, "--embed-height", `${size.height}px`);
     setStyle(figure, "--embed-scale", String(scaled.scale));
+  };
+
+  const applyAll = () => {
+    const rooms = figures.map((figure) => ({ figure, available: measureRoom(figure) }));
+    for (const { figure, available } of rooms) {
+      if (available !== undefined) {
+        apply(figure, available);
+      }
+    }
   };
 
   const show = (figure: HTMLElement) => {
@@ -163,97 +116,29 @@ function startEmbeds(root: ParentNode): () => void {
     waitForQuiet(figure);
   };
 
-  const observeGeometry = (figure: HTMLElement): Geometry | undefined => {
-    const slide = figure.closest<HTMLElement>(".slide");
-    const body = figure.parentElement;
-    if (slide === null || body === null) {
-      return undefined;
+  if (typeof ResizeObserver === "undefined") {
+    for (const figure of figures) {
+      apply(figure);
     }
-
-    const before = [...body.children].filter(
-      (child) => (child.compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
-    );
-    const inline = new Set(
-      before.filter(
-        (child) => child instanceof HTMLElement && getComputedStyle(child).display === "inline",
-      ),
-    );
-    const geometry: Geometry = {
-      slide,
-      body,
-      before,
-      bodyWidth: 0,
-      slideHeight: 0,
-      rowGap: 0,
-      heights: new Map(),
-      inline,
-    };
-
-    if (typeof ResizeObserver === "undefined") {
-      return geometry;
-    }
-
-    const observer = new ResizeObserver((entries) => {
-      let changed = false;
-      for (const entry of entries) {
-        if (entry.target === body) {
-          const width = entry.contentRect.width;
-          if (width !== geometry.bodyWidth) {
-            geometry.bodyWidth = width;
-            changed = true;
-          }
-          continue;
-        }
-        if (entry.target === slide) {
-          const height = entry.contentRect.height;
-          if (height !== geometry.slideHeight) {
-            geometry.slideHeight = height;
-            changed = true;
-          }
-          continue;
-        }
-
-        if (geometry.inline.has(entry.target)) {
-          continue;
-        }
-        const height = blockSize(entry);
-        if (geometry.heights.get(entry.target) !== height) {
-          geometry.heights.set(entry.target, height);
-          changed = true;
+  } else {
+    observer = new ResizeObserver(applyAll);
+    for (const figure of figures) {
+      const slide = figure.closest<HTMLElement>(".slide");
+      const body = figure.parentElement;
+      if (slide === null || body === null) {
+        continue;
+      }
+      observer.observe(slide);
+      observer.observe(body);
+      for (const child of body.children) {
+        if ((child.compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0) {
+          observer.observe(child);
         }
       }
-      if (geometry.bodyWidth > 0 && geometry.slideHeight > 0) {
-        for (const child of geometry.inline) {
-          const height = child instanceof HTMLElement ? child.offsetHeight : 0;
-          if (geometry.heights.get(child) !== height) {
-            geometry.heights.set(child, height);
-            changed = true;
-          }
-        }
-      }
-      if (changed && geometry.bodyWidth > 0 && geometry.slideHeight > 0) {
-        const rowGap = Number.parseFloat(getComputedStyle(body).rowGap);
-        geometry.rowGap = Number.isFinite(rowGap) ? rowGap : 0;
-        scheduleApply(figure);
-      }
-    });
-
-    observer.observe(slide);
-    observer.observe(body);
-    for (const child of before) {
-      observer.observe(child);
     }
-    geometry.observer = observer;
-    observers.push(observer);
-    return geometry;
-  };
+  }
 
   for (const figure of figures) {
-    const geometry = observeGeometry(figure);
-    if (geometry !== undefined) {
-      geometries.set(figure, geometry);
-    }
-    apply(figure);
     figure.dataset.embedState = "loading";
     pending(figure).giveUp = setTimeout(() => show(figure), GIVE_UP_MS);
   }
@@ -284,12 +169,8 @@ function startEmbeds(root: ParentNode): () => void {
   window.addEventListener("message", listen);
 
   return () => {
-    active = false;
-    scheduled.clear();
     window.removeEventListener("message", listen);
-    for (const observer of observers) {
-      observer.disconnect();
-    }
+    observer?.disconnect();
     for (const figure of figures) {
       clearTimers(figure);
     }
@@ -302,16 +183,21 @@ function setStyle(figure: HTMLElement, property: string, value: string): void {
   }
 }
 
-function blockSize(entry: ResizeObserverEntry): number {
-  const size = entry.borderBoxSize?.[0];
-  return size?.blockSize ?? entry.contentRect.height;
-}
-
-function measureRoom(figure: HTMLElement): EmbedSize {
+function measureRoom(figure: HTMLElement): EmbedSize | undefined {
   const slide = figure.closest<HTMLElement>(".slide");
   const body = figure.parentElement;
   if (slide === null || body === null) {
-    return { width: 0, height: 0 };
+    return undefined;
+  }
+
+  const slideHeight = slide.clientHeight;
+  const bodyWidth = body.clientWidth;
+  if (slideHeight <= 0 || bodyWidth <= 0) {
+    return undefined;
+  }
+
+  if (document.documentElement.dataset.vertical === "true") {
+    return { width: bodyWidth, height: Number.POSITIVE_INFINITY };
   }
 
   const padding = getComputedStyle(slide);
@@ -323,14 +209,10 @@ function measureRoom(figure: HTMLElement): EmbedSize {
   const rowGap = Number.parseFloat(spacing.rowGap);
   const gaps = before.length * (Number.isFinite(rowGap) ? rowGap : 0);
 
-  if (document.documentElement.dataset.vertical === "true") {
-    return { width: body.clientWidth, height: Number.POSITIVE_INFINITY };
-  }
-
   return {
-    width: body.clientWidth,
+    width: bodyWidth,
     height:
-      slide.clientHeight -
+      slideHeight -
       Number.parseFloat(padding.paddingTop) -
       Number.parseFloat(padding.paddingBottom) -
       used -
