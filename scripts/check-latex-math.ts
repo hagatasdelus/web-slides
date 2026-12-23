@@ -18,12 +18,12 @@ const EXTERNAL_CDN = /(?:cdn\.jsdelivr|cdnjs|unpkg\.com|cdn\.bootcdn)/i;
 const EXTERNAL_CSS_IMPORT = /@import\s+(?:url\(\s*)?["']?(?:https?:)?\/\//i;
 const EXTERNAL_CSS_URL = /url\(\s*["']?(?:https?:)?\/\//i;
 const KATEX_IMPORT =
-  /(?<![@\w])(?:from\s+|import\s*\(?\s*)["'](?:katex|rehype-katex)(?:\/[^"']*)?["']/;
+  /(?<![@\w])(?:from\s+|import\s*\(?\s*|require\s*\(\s*)["'](?:katex|rehype-katex)(?:\/[^"']*)?["']/;
 
 function clientSourceFiles(root: string): string[] {
   const seen = new Set<string>();
   const queue = ["app/client.ts"];
-  const extensions = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"];
+  const extensions = [".mjs", ".js", ".mts", ".ts", ".jsx", ".tsx", ".json"];
 
   while (queue.length > 0) {
     const path = queue.pop();
@@ -40,7 +40,9 @@ function clientSourceFiles(root: string): string[] {
     }
 
     const source = readFileSync(absolute, "utf8");
-    for (const match of source.matchAll(/(?:from\s+|import\s*\(?\s*)["'](\.\.?\/[^"']+)["']/g)) {
+    for (const match of source.matchAll(
+      /(?:from\s+|import\s*\(?\s*|require\s*\(\s*)["'](\.\.?\/[^"']+)["']/g,
+    )) {
       const specifier = match[1];
       if (specifier === undefined) {
         continue;
