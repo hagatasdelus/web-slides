@@ -218,13 +218,14 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.4em;
-  align-items: flex-start;
+  align-items: center;
   width: 100%;
 }
 
 .slide-body figcaption {
   font-size: 0.62em;
   color: var(--muted);
+  text-align: center;
 }
 
 .slide-body .embed-x {
