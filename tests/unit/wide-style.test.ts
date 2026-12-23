@@ -30,17 +30,18 @@ describe("wide layout", () => {
 
   test("maximizes the image within the available box without changing its ratio", () => {
     expect(bodyFor(`${IMAGE_ONLY} .slide-body`)).toMatch(/(?:^|\n)\s*height: 100%;/);
-    expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("width: 100%;");
+    expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("flex: none;");
+    expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("width: 100cqi;");
     expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("height: auto;");
-    expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("max-height: 100%;");
+    expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("max-height: calc(100cqh - 2.4em);");
     expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("min-height: 0;");
     expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("object-fit: contain;");
   });
 
   test("centers the image and its caption horizontally", () => {
     expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("margin: 0 auto;");
-    expect(bodyFor(`${IMAGE_ONLY} figure`)).toContain("align-items: center;");
-    expect(bodyFor(`${IMAGE_ONLY} figure`)).toContain("max-height: 100%;");
+    expect(bodyFor(".slide-body figure")).toContain("align-items: center;");
+    expect(bodyFor(`${IMAGE_ONLY} figure`)).toContain("flex: none;");
   });
 
   test("keeps the notes preview padding proportional to its frame", () => {
