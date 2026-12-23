@@ -378,16 +378,17 @@ body {
 }
 
 .slide.wide:not(:has(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, table)):has(img) img {
+  flex: none;
   width: 100%;
   height: auto;
-  max-height: 100%;
+  max-height: calc(100cqh - 1.4em);
   min-height: 0;
   margin: 0 auto;
   object-fit: contain;
 }
 
 .slide.wide:not(:has(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, table)):has(img) figure {
-  max-height: 100%;
+  flex: none;
   min-height: 0;
 }
 

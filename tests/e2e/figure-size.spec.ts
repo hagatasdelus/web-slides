@@ -5,14 +5,16 @@ const CAPTIONS = {
   short: "短い",
   long: "とても長いキャプションとても長いキャプションとても長いキャプションとても長いキャプション",
 };
-const LAYOUTS = ["default", "center", "right"];
-const ALIGN_LAYOUTS = [...LAYOUTS, "wide"];
+const LAYOUTS = ["default", "center", "right", "wide"];
+const ALIGN_LAYOUTS = LAYOUTS;
 
 type Measurement = {
   width: number;
   height: number;
   imageCenter: number;
+  imageBottom: number;
   captionCenter: number | null;
+  captionTop: number | null;
   captionTextAlign: string | null;
 };
 
@@ -81,7 +83,9 @@ const measure = (page: import("@playwright/test").Page, layouts = LAYOUTS) =>
             width: rect.width,
             height: rect.height,
             imageCenter: rect.left + rect.width / 2,
+            imageBottom: rect.bottom,
             captionCenter: captionRect ? captionRect.left + captionRect.width / 2 : null,
+            captionTop: captionRect ? captionRect.top : null,
             captionTextAlign: figcaption ? getComputedStyle(figcaption).textAlign : null,
           };
         }
@@ -124,6 +128,7 @@ test("centers the caption below the image in every layout", async ({ page }) => 
       const current = measured[layout]?.[caption];
       expect(current?.captionCenter).not.toBeNull();
       expect(current?.captionCenter).toBeCloseTo(current?.imageCenter ?? 0, 0);
+      expect(current?.captionTop).toBeGreaterThanOrEqual(current?.imageBottom ?? 0);
       expect(current?.captionTextAlign).toBe("center");
     }
   }
