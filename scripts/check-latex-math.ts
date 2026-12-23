@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export type LatexMathCheckOptions = {
@@ -15,6 +15,52 @@ export type LatexMathReport = {
 const REQUIRED_DEPENDENCIES = ["remark-math", "rehype-katex", "katex"];
 const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
 const EXTERNAL_CDN = /(?:cdn\.jsdelivr|cdnjs|unpkg\.com|cdn\.bootcdn)/i;
+const EXTERNAL_CSS_IMPORT = /@import\s+(?:url\(\s*)?["']?(?:https?:)?\/\//i;
+const EXTERNAL_CSS_URL = /url\(\s*["']?(?:https?:)?\/\//i;
+const KATEX_IMPORT =
+  /(?<![@\w])(?:from\s+|import\s*\(?\s*)["'](?:katex|rehype-katex)(?:\/[^"']*)?["']/;
+
+function clientSourceFiles(root: string): string[] {
+  const seen = new Set<string>();
+  const queue = ["app/client.ts"];
+  const extensions = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"];
+
+  while (queue.length > 0) {
+    const path = queue.pop();
+    if (path === undefined || seen.has(path)) {
+      continue;
+    }
+    const absolute = join(root, path);
+    if (!existsSync(absolute)) {
+      continue;
+    }
+    seen.add(path);
+    if (!/\.(?:[cm]?[jt]sx?)$/.test(path)) {
+      continue;
+    }
+
+    const source = readFileSync(absolute, "utf8");
+    for (const match of source.matchAll(/(?:from\s+|import\s*\(?\s*)["'](\.\.?\/[^"']+)["']/g)) {
+      const specifier = match[1];
+      if (specifier === undefined) {
+        continue;
+      }
+      const base = normalize(join(dirname(path), specifier));
+      const candidates = extname(base)
+        ? [base]
+        : extensions.flatMap((extension) => [
+            `${base}${extension}`,
+            join(base, `index${extension}`),
+          ]);
+      const resolved = candidates.find((candidate) => existsSync(join(root, candidate)));
+      if (resolved !== undefined) {
+        queue.push(resolved);
+      }
+    }
+  }
+
+  return [...seen];
+}
 
 function htmlFiles(directory: string): string[] {
   if (!existsSync(directory)) {
@@ -39,7 +85,7 @@ function checkDist(root: string, errors: string[], staticSite: boolean): void {
     if (!css.includes("@font-face") || !css.includes("KaTeX_Main")) {
       errors.push("dist/static/client.css does not include the KaTeX font faces");
     }
-    if (/url\(\s*["']?https?:/i.test(css)) {
+    if (EXTERNAL_CSS_IMPORT.test(css) || EXTERNAL_CSS_URL.test(css)) {
       errors.push("dist/static/client.css loads assets from an external origin");
     }
 
@@ -71,10 +117,18 @@ function checkDist(root: string, errors: string[], staticSite: boolean): void {
 
   if (staticSite) {
     const pages = htmlFiles(join(root, "dist")).map((path) => readFileSync(path, "utf8"));
-    if (!pages.some((html) => html.includes('class="katex"'))) {
+    const katexCount = pages.reduce(
+      (total, html) => total + (html.match(/class="katex"/g)?.length ?? 0),
+      0,
+    );
+    const displayCount = pages.reduce(
+      (total, html) => total + (html.match(/class="katex-display"/g)?.length ?? 0),
+      0,
+    );
+    if (katexCount <= displayCount) {
       errors.push("static output has no rendered inline math");
     }
-    if (!pages.some((html) => html.includes('class="katex-display"'))) {
+    if (displayCount === 0) {
       errors.push("static output has no rendered display math");
     }
   }
@@ -131,21 +185,18 @@ export function checkLatexMath(options: LatexMathCheckOptions): LatexMathReport 
     ["app/slide.css", css],
     ["vite.config.ts", vite],
   ] as const) {
-    if (EXTERNAL_CDN.test(source) || /url\(\s*["']?https?:\/\//i.test(source)) {
+    if (
+      EXTERNAL_CDN.test(source) ||
+      EXTERNAL_CSS_IMPORT.test(source) ||
+      EXTERNAL_CSS_URL.test(source)
+    ) {
       errors.push(`${path} loads math assets from an external CDN`);
     }
   }
 
-  const clientDir = join(root, "app", "client");
-  const clientSources = [
-    "app/client.ts",
-    ...readdirSync(clientDir)
-      .filter((name) => name.endsWith(".ts"))
-      .map((name) => `app/client/${name}`),
-  ];
-  for (const path of clientSources) {
+  for (const path of clientSourceFiles(root)) {
     const source = read(path);
-    if (/from\s+["'](?:katex|rehype-katex)["']/.test(source)) {
+    if (KATEX_IMPORT.test(source)) {
       errors.push(`${path} imports the math renderer into the client bundle`);
     }
   }
