@@ -195,6 +195,7 @@ body {
 }
 
 .slide-body blockquote {
+  align-self: stretch;
   border-left: 0.25em solid var(--line);
   padding-left: 0.8em;
   color: var(--muted);
