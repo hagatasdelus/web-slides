@@ -1,4 +1,5 @@
 import remarkFrontmatter from "remark-frontmatter";
+import remarkMath from "remark-math";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
@@ -24,7 +25,11 @@ export type ParsedDeck = {
 
 export class DeckParseError extends Error {}
 
-const processor = unified().use(remarkParse).use(remarkFrontmatter, ["yaml"]).use(remarkMdx);
+const processor = unified()
+  .use(remarkParse)
+  .use(remarkMath)
+  .use(remarkFrontmatter, ["yaml"])
+  .use(remarkMdx);
 
 const parseTree = (rawSource: string) => {
   const source = xPostSource(rawSource);

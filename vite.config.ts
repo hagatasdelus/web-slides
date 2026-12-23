@@ -1,7 +1,9 @@
 import mdx from "@mdx-js/rollup";
 import build from "@hono/vite-build/bun";
 import devServer from "@hono/vite-dev-server";
+import rehypeKatex from "rehype-katex";
 import remarkFrontmatter from "remark-frontmatter";
+import remarkMath from "remark-math";
 import { defineConfig } from "vite-plus";
 
 import { remarkFigure } from "./app/lib/figure.ts";
@@ -28,12 +30,14 @@ const mdxPlugin = {
   ...mdx({
     jsxImportSource: "hono/jsx",
     remarkPlugins: [
+      remarkMath,
       [remarkFrontmatter, ["yaml"]],
       remarkFigure,
       remarkSlides,
       remarkCode,
       remarkFormat,
     ],
+    rehypePlugins: [[rehypeKatex, { output: "html" }]],
   }),
 };
 
@@ -53,7 +57,10 @@ const clientBuild = {
       input: "app/client.ts",
       output: {
         entryFileNames: "static/client.js",
-        assetFileNames: "static/client[extname]",
+        assetFileNames: (assetInfo: { names: string[] }) =>
+          assetInfo.names.some((name) => name.endsWith(".css"))
+            ? "static/client.css"
+            : "static/[name][extname]",
         chunkFileNames: "static/[name]-[hash].js",
       },
     },
