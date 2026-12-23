@@ -39,7 +39,7 @@ describe("wide layout", () => {
 
   test("centers the image and its caption horizontally", () => {
     expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("margin: 0 auto;");
-    expect(bodyFor(`${IMAGE_ONLY} figure`)).toContain("align-items: center;");
+    expect(bodyFor(".slide-body figure")).toContain("align-items: center;");
     expect(bodyFor(`${IMAGE_ONLY} figure`)).toContain("max-height: 100%;");
   });
 
