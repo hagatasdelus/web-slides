@@ -41,11 +41,35 @@ const sanitizeUrls = () => (tree: HastNode) => {
   walk(tree);
 };
 
+const MATH_FENCE_CLASS = "language-math-fence";
+
+const renameMathFenceClass = (from: string, to: string) => () => (tree: HastNode) => {
+  const walk = (node: HastNode): void => {
+    if (node.type === "element" && node.tagName === "code" && node.properties !== undefined) {
+      const classes = node.properties.className;
+      if (
+        Array.isArray(classes) &&
+        classes.includes(from) &&
+        !classes.includes("math-display") &&
+        !classes.includes("math-inline")
+      ) {
+        node.properties.className = classes.map((name) => (name === from ? to : name));
+      }
+    }
+    for (const child of node.children ?? []) {
+      walk(child);
+    }
+  };
+  walk(tree);
+};
+
 const processor = unified()
   .use(remarkParse)
   .use(remarkMath)
   .use(remarkRehype)
-  .use(rehypeKatex, { output: "html" })
+  .use(renameMathFenceClass("language-math", MATH_FENCE_CLASS))
+  .use(rehypeKatex, { output: "htmlAndMathml", trust: false })
+  .use(renameMathFenceClass(MATH_FENCE_CLASS, "language-math"))
   .use(sanitizeUrls)
   .use(rehypeStringify);
 

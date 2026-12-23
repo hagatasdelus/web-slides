@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { loadDecks, type RouteModule } from "../../app/lib/decks.ts";
 import { renderNotes } from "../../app/lib/notes.ts";
+import { parseDeck } from "../../app/lib/parse-deck.ts";
 import { renderDeckPreviews } from "../../app/lib/render-deck.ts";
 
 const modules = import.meta.glob("/tests/fixtures/math-deck.mdx", { eager: true }) as Record<
@@ -18,11 +19,13 @@ const previews = renderDeckPreviews(deck);
 const page = (number: number) => previews[number - 1] ?? "";
 
 describe("LaTeX math rendering", () => {
-  test("renders inline math as KaTeX HTML", () => {
+  test("renders inline math as KaTeX HTML with MathML", () => {
     const html = page(1);
 
     expect(html).toContain('class="katex"');
+    expect(html).toContain('class="katex-mathml"');
     expect(html).toContain('class="katex-html"');
+    expect(html).toContain("<math");
     expect(html).not.toContain("$E = mc^2$");
   });
 
@@ -31,16 +34,18 @@ describe("LaTeX math rendering", () => {
 
     expect(html).toContain('class="katex-display"');
     expect(html).toContain('class="katex"');
+    expect(html).toContain('class="katex-mathml"');
     expect(html).toContain('class="mfrac"');
+    expect(html).toContain("<mfrac>");
     expect(html).toContain('class="mord sqrt"');
-    expect(html).not.toContain("\\frac");
-    expect(html).not.toContain("\\sqrt");
+    expect(html).not.toContain("$$");
   });
 
   test("leaves code fences and inline code literal", () => {
     const html = page(3);
 
     expect(html).toContain("$a + b$");
+    expect(html).toContain("$c + d$");
     expect(html).toContain("<code>$x + y$</code>");
     expect(html).not.toContain('class="katex"');
   });
@@ -74,7 +79,8 @@ describe("LaTeX math rendering", () => {
     const html = renderNotes("$$\n\\frac{1}{2}\n$$");
 
     expect(html).toContain('class="katex-display"');
-    expect(html).not.toContain("\\frac");
+    expect(html).toContain('class="katex-mathml"');
+    expect(html).toContain("<mfrac>");
   });
 
   test("keeps code literal in speaker notes", () => {
@@ -82,5 +88,49 @@ describe("LaTeX math rendering", () => {
 
     expect(html).toContain("<code>$x + y$</code>");
     expect(html).not.toContain('class="katex"');
+  });
+
+  test("keeps a math-language code fence literal in speaker notes", () => {
+    const html = renderNotes("```math\n$a + b$\n```");
+
+    expect(html).toContain('<code class="language-math">$a + b$');
+    expect(html).not.toContain('class="katex"');
+  });
+
+  test("rejects a math block that crosses a slide boundary", () => {
+    expect(() =>
+      parseDeck(`---
+title: Deck
+slide: true
+---
+
+## One
+
+$$
+\\frac{1}{
+
+---
+
+## Two
+`),
+    ).toThrow(/slide boundary/);
+  });
+
+  test("rejects a math block that swallows speaker notes", () => {
+    expect(() =>
+      parseDeck(`---
+title: Deck
+slide: true
+---
+
+## One
+
+$$
+x
+::speaker-notes::
+secret
+$$
+`),
+    ).toThrow(/speaker-notes/);
   });
 });

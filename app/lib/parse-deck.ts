@@ -3,10 +3,11 @@ import remarkMath from "remark-math";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
+import { visit } from "unist-util-visit";
 import { parse as parseYaml } from "yaml";
 
 import { isAsideNode } from "./figure.ts";
-import { parseMarkerLines, type SlideMarker } from "./marker.ts";
+import { parseMarkerLines, SPEAKER_NOTES_DIRECTIVE, type SlideMarker } from "./marker.ts";
 import type { SlideMeta } from "./slide-meta.ts";
 import { splitPages } from "./split-pages.ts";
 import { xPostSource, xPostStatusId, X_POST_COMPONENT } from "./x-post.ts";
@@ -44,8 +45,38 @@ export function frontmatterOf(rawSource: string): unknown {
   return frontmatterNode === undefined ? undefined : parseYaml(frontmatterNode.value);
 }
 
+const SLIDE_BOUNDARY = /^\s*(?:(?:\*\s*){3,}|(?:-\s*){3,}|(?:_\s*){3,})$/;
+
+function assertMathDoesNotCrossBoundaries(
+  tree: ReturnType<typeof parseTree>["tree"],
+  source: string,
+): void {
+  visit(tree, (node) => {
+    if (node.type !== "math" && node.type !== "inlineMath") {
+      return;
+    }
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    if (start === undefined || end === undefined) {
+      return;
+    }
+    const lines = source.slice(start, end).split(/\r?\n/);
+    const crosses = lines.some(
+      (line) => SLIDE_BOUNDARY.test(line) || line.trim() === SPEAKER_NOTES_DIRECTIVE,
+    );
+    if (!crosses) {
+      return;
+    }
+    const line = source.slice(0, start).split(/\r?\n/).length;
+    throw new DeckParseError(
+      `line ${line}: close the math block before a slide boundary or ${SPEAKER_NOTES_DIRECTIVE}`,
+    );
+  });
+}
+
 export function parseDeck(rawSource: string): ParsedDeck {
   const { source, tree } = parseTree(rawSource);
+  assertMathDoesNotCrossBoundaries(tree, source);
   const body = tree.children.filter((node) => node.type !== "yaml");
 
   const pages = splitPages(body, source).map((raw) => {

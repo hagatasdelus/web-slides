@@ -9,6 +9,7 @@ test("renders inline, display and literal code math on the demo slide", async ({
   const slide = page.locator(".slide.active");
 
   await expect(slide.locator(".katex")).toHaveCount(2);
+  await expect(slide.locator(".katex-mathml")).toHaveCount(2);
   await expect(slide.locator(".katex-display")).toHaveCount(1);
   await expect(slide.locator(".katex-error")).toHaveCount(0);
   await expect(slide.locator(".code-block code")).toContainText("$a + b$");

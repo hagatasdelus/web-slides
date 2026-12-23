@@ -1,11 +1,10 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export type LatexMathCheckOptions = {
   root: string;
   dist?: boolean;
-  staticSite?: boolean;
 };
 
 export type LatexMathReport = {
@@ -17,8 +16,32 @@ const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
 const EXTERNAL_CDN = /(?:cdn\.jsdelivr|cdnjs|unpkg\.com|cdn\.bootcdn)/i;
 const EXTERNAL_CSS_IMPORT = /@import\s+(?:url\(\s*)?["']?(?:https?:)?\/\//i;
 const EXTERNAL_CSS_URL = /url\(\s*["']?(?:https?:)?\/\//i;
-const KATEX_IMPORT =
-  /(?<![@\w])(?:from\s+|import\s*\(?\s*|require\s*\(\s*)["'](?:katex|rehype-katex)(?:\/[^"']*)?["']/;
+const IMPORT_SPECIFIER = /(?<![@\w])(?:from\s+|import\s*\(?\s*|require\s*\(\s*)["']([^"']+)["']/;
+
+function importSpecifiers(source: string): string[] {
+  return [...source.matchAll(new RegExp(IMPORT_SPECIFIER.source, "g"))]
+    .map((match) => match[1])
+    .filter((specifier): specifier is string => specifier !== undefined);
+}
+
+function importsKatexCss(source: string): boolean {
+  return importSpecifiers(source).some((specifier) => specifier === "katex/dist/katex.min.css");
+}
+
+function importsMathRuntime(source: string): boolean {
+  for (const specifier of importSpecifiers(source)) {
+    const packageName = specifier.split("/")[0];
+    if (packageName !== "katex" && packageName !== "rehype-katex") {
+      continue;
+    }
+    const path = specifier.split("?")[0] ?? specifier;
+    if (path.endsWith(".css")) {
+      continue;
+    }
+    return true;
+  }
+  return false;
+}
 
 function clientSourceFiles(root: string): string[] {
   const seen = new Set<string>();
@@ -64,21 +87,7 @@ function clientSourceFiles(root: string): string[] {
   return [...seen];
 }
 
-function htmlFiles(directory: string): string[] {
-  if (!existsSync(directory)) {
-    return [];
-  }
-
-  return readdirSync(directory).flatMap((entry) => {
-    const path = join(directory, entry);
-    if (statSync(path).isDirectory()) {
-      return htmlFiles(path);
-    }
-    return entry.endsWith(".html") ? [path] : [];
-  });
-}
-
-function checkDist(root: string, errors: string[], staticSite: boolean): void {
+function checkDist(root: string, errors: string[]): void {
   const cssPath = join(root, "dist", "static", "client.css");
   if (!existsSync(cssPath)) {
     errors.push("dist/static/client.css is missing");
@@ -116,28 +125,10 @@ function checkDist(root: string, errors: string[], staticSite: boolean): void {
   } else if (/\bkatex\b/i.test(readFileSync(jsPath, "utf8"))) {
     errors.push("dist/static/client.js includes KaTeX; math must render on the server");
   }
-
-  if (staticSite) {
-    const pages = htmlFiles(join(root, "dist")).map((path) => readFileSync(path, "utf8"));
-    const katexCount = pages.reduce(
-      (total, html) => total + (html.match(/class="katex"/g)?.length ?? 0),
-      0,
-    );
-    const displayCount = pages.reduce(
-      (total, html) => total + (html.match(/class="katex-display"/g)?.length ?? 0),
-      0,
-    );
-    if (katexCount <= displayCount) {
-      errors.push("static output has no rendered inline math");
-    }
-    if (displayCount === 0) {
-      errors.push("static output has no rendered display math");
-    }
-  }
 }
 
 export function checkLatexMath(options: LatexMathCheckOptions): LatexMathReport {
-  const { root, dist = false, staticSite = false } = options;
+  const { root, dist = false } = options;
   const read = (path: string) => readFileSync(join(root, path), "utf8");
   const errors: string[] = [];
 
@@ -150,6 +141,22 @@ export function checkLatexMath(options: LatexMathCheckOptions): LatexMathReport 
       errors.push(`${name} is not a dependency in package.json`);
     } else if (!EXACT_VERSION.test(version)) {
       errors.push(`${name} version is not exact (${version})`);
+    }
+  }
+
+  const katexVersion = pkg.dependencies?.katex;
+  if (katexVersion !== undefined) {
+    for (const path of [
+      "node_modules/katex/package.json",
+      "node_modules/rehype-katex/node_modules/katex/package.json",
+    ]) {
+      if (!existsSync(join(root, path))) {
+        continue;
+      }
+      const installed = JSON.parse(read(path)) as { version?: string };
+      if (installed.version !== katexVersion) {
+        errors.push(`${path} resolves katex ${installed.version}, expected ${katexVersion}`);
+      }
     }
   }
 
@@ -166,7 +173,7 @@ export function checkLatexMath(options: LatexMathCheckOptions): LatexMathReport 
   const css = read("app/slide.css");
   const katexCssLoaded =
     /@import\s+["']katex\/dist\/katex\.min\.css["']/.test(css) ||
-    /from\s+["']katex\/dist\/katex\.min\.css["']/.test(client) ||
+    importsKatexCss(client) ||
     /katex\/dist\/katex\.min\.css/.test(shell);
   if (!katexCssLoaded) {
     errors.push(
@@ -198,7 +205,7 @@ export function checkLatexMath(options: LatexMathCheckOptions): LatexMathReport 
 
   for (const path of clientSourceFiles(root)) {
     const source = read(path);
-    if (KATEX_IMPORT.test(source)) {
+    if (importsMathRuntime(source)) {
       errors.push(`${path} imports the math renderer into the client bundle`);
     }
   }
@@ -221,8 +228,8 @@ export function checkLatexMath(options: LatexMathCheckOptions): LatexMathReport 
     errors.push("app/lib/parse-deck.ts does not run remark-math before remark-mdx");
   }
 
-  if (dist || staticSite) {
-    checkDist(root, errors, staticSite);
+  if (dist) {
+    checkDist(root, errors);
   }
 
   return { errors };
@@ -230,9 +237,8 @@ export function checkLatexMath(options: LatexMathCheckOptions): LatexMathReport 
 
 function main(): void {
   const root = fileURLToPath(new URL("..", import.meta.url));
-  const staticSite = process.argv.includes("--static");
-  const dist = staticSite || process.argv.includes("--dist");
-  const report = checkLatexMath({ root, dist, staticSite });
+  const dist = process.argv.includes("--dist");
+  const report = checkLatexMath({ root, dist });
 
   if (report.errors.length > 0) {
     for (const error of report.errors) {
@@ -241,7 +247,7 @@ function main(): void {
     process.exit(1);
   }
 
-  console.log(`check-latex-math ok${staticSite ? " (static)" : dist ? " (dist)" : ""}`);
+  console.log(`check-latex-math ok${dist ? " (dist)" : ""}`);
 }
 
 const entryPoint = process.argv[1] ? resolve(process.argv[1]) : "";

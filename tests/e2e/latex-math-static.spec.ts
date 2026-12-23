@@ -19,6 +19,7 @@ test("ships math markup, styles and fonts in the static export", async ({ page }
   const slide = page.locator(".slide.active");
 
   await expect(slide.locator(".katex")).toHaveCount(2);
+  await expect(slide.locator(".katex-mathml")).toHaveCount(2);
   await expect(slide.locator(".katex-display")).toHaveCount(1);
   await expect(slide.locator(".katex-error")).toHaveCount(0);
   await expect(slide.locator(".code-block code")).toContainText("$a + b$");

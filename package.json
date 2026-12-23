@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "rm -rf dist && vp build --mode client && vp build && bun scripts/check-latex-math.ts --dist",
-    "build:static": "rm -rf dist && vp build --mode client && vp build --mode static && bun scripts/prerender.ts && bun scripts/check-latex-math.ts --static",
+    "build:static": "rm -rf dist && vp build --mode client && vp build --mode static && bun scripts/prerender.ts && bun scripts/check-latex-math.ts --dist",
     "check": "vp run lint && vp run format:check && vp run typecheck && vp run test && vp run check:size && vp run check:leaks && vp run check:latex-math",
     "check:content": "bun scripts/check-content.ts",
     "check:latex-math": "bun scripts/check-latex-math.ts",
@@ -27,7 +27,7 @@
     "@mdx-js/rollup": "3.1.1",
     "acorn": "8.19.0",
     "hono": "4.13.22",
-    "katex": "0.19.1",
+    "katex": "0.16.47",
     "mdast-util-mdx-jsx": "3.2.2",
     "mdast-util-to-string": "4.0.0",
     "rehype-katex": "7.0.1",

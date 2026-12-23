@@ -37,7 +37,7 @@ const mdxPlugin = {
       remarkCode,
       remarkFormat,
     ],
-    rehypePlugins: [[rehypeKatex, { output: "html" }]],
+    rehypePlugins: [[rehypeKatex, { output: "htmlAndMathml", trust: false }]],
   }),
 };
 
