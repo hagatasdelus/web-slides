@@ -16,12 +16,141 @@ const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
 const EXTERNAL_CDN = /(?:cdn\.jsdelivr|cdnjs|unpkg\.com|cdn\.bootcdn)/i;
 const EXTERNAL_CSS_IMPORT = /@import\s+(?:url\(\s*)?["']?(?:https?:)?\/\//i;
 const EXTERNAL_CSS_URL = /url\(\s*["']?(?:https?:)?\/\//i;
-const IMPORT_SPECIFIER = /(?<![@\w])(?:from\s+|import\s*\(?\s*|require\s*\(\s*)["']([^"']+)["']/;
+type SourceToken = {
+  type: "identifier" | "string" | "punctuation";
+  value: string;
+};
 
-function importSpecifiers(source: string): string[] {
-  return [...source.matchAll(new RegExp(IMPORT_SPECIFIER.source, "g"))]
-    .map((match) => match[1])
-    .filter((specifier): specifier is string => specifier !== undefined);
+function tokenizeSource(source: string): SourceToken[] {
+  const tokens: SourceToken[] = [];
+  let index = 0;
+
+  while (index < source.length) {
+    const char = source[index] ?? "";
+
+    if (/\s/.test(char)) {
+      index += 1;
+      continue;
+    }
+    if (char === "/" && source[index + 1] === "/") {
+      index += 2;
+      while (index < source.length && source[index] !== "\n" && source[index] !== "\r") {
+        index += 1;
+      }
+      continue;
+    }
+    if (char === "/" && source[index + 1] === "*") {
+      index += 2;
+      while (index < source.length && !(source[index] === "*" && source[index + 1] === "/")) {
+        index += 1;
+      }
+      index += 2;
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") {
+      const quote = char;
+      index += 1;
+      let value = "";
+      while (index < source.length) {
+        const current = source[index] ?? "";
+        if (current === "\\") {
+          value += source[index + 1] ?? "";
+          index += 2;
+          continue;
+        }
+        if (current === quote) {
+          index += 1;
+          break;
+        }
+        value += current;
+        index += 1;
+      }
+      tokens.push({ type: "string", value });
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(char)) {
+      let end = index + 1;
+      while (end < source.length && /[A-Za-z0-9_$]/.test(source[end] ?? "")) {
+        end += 1;
+      }
+      tokens.push({ type: "identifier", value: source.slice(index, end) });
+      index = end;
+      continue;
+    }
+    tokens.push({ type: "punctuation", value: char });
+    index += 1;
+  }
+
+  return tokens;
+}
+
+export function importSpecifiers(source: string): string[] {
+  const tokens = tokenizeSource(source);
+  const specifiers: string[] = [];
+
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    if (token?.type !== "identifier") {
+      continue;
+    }
+    if (token.value === "require") {
+      if (tokens[index + 1]?.value === "(" && tokens[index + 2]?.type === "string") {
+        specifiers.push(tokens[index + 2]?.value ?? "");
+      }
+      continue;
+    }
+    if (token.value === "import") {
+      const next = tokens[index + 1];
+      if (next?.type === "string") {
+        specifiers.push(next.value);
+        index += 1;
+        continue;
+      }
+      if (next?.value === "(" && tokens[index + 2]?.type === "string") {
+        specifiers.push(tokens[index + 2]?.value ?? "");
+        index += 2;
+        continue;
+      }
+      for (let cursor = index + 1; cursor < tokens.length; cursor += 1) {
+        const candidate = tokens[cursor];
+        if (
+          candidate?.type === "identifier" &&
+          candidate.value === "from" &&
+          tokens[cursor + 1]?.type === "string"
+        ) {
+          specifiers.push(tokens[cursor + 1]?.value ?? "");
+          index = cursor + 1;
+          break;
+        }
+        if (candidate?.type === "punctuation" && candidate.value === ";") {
+          break;
+        }
+      }
+      continue;
+    }
+    if (token.value === "export") {
+      for (let cursor = index + 1; cursor < tokens.length; cursor += 1) {
+        const candidate = tokens[cursor];
+        if (
+          candidate?.type === "identifier" &&
+          candidate.value === "from" &&
+          tokens[cursor + 1]?.type === "string"
+        ) {
+          specifiers.push(tokens[cursor + 1]?.value ?? "");
+          index = cursor + 1;
+          break;
+        }
+        if (
+          candidate?.type === "punctuation" &&
+          (candidate.value === ";" || candidate.value === "=")
+        ) {
+          break;
+        }
+      }
+    }
+  }
+
+  return specifiers;
 }
 
 function importsKatexCss(source: string): boolean {
@@ -63,11 +192,8 @@ function clientSourceFiles(root: string): string[] {
     }
 
     const source = readFileSync(absolute, "utf8");
-    for (const match of source.matchAll(
-      /(?:from\s+|import\s*\(?\s*|require\s*\(\s*)["'](\.\.?\/[^"']+)["']/g,
-    )) {
-      const specifier = match[1];
-      if (specifier === undefined) {
+    for (const specifier of importSpecifiers(source)) {
+      if (!specifier.startsWith("./") && !specifier.startsWith("../")) {
         continue;
       }
       const base = normalize(join(dirname(path), specifier));

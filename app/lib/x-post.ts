@@ -8,37 +8,106 @@ const STATUS_LINK = /(?:x|twitter)\.com\/([^/\s"'<]+)\/status\/(\d+)(?![0-9A-Za-
 const STATUS_URL =
   /^(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/[^/\s"'<]+\/status\/(\d+)(?![0-9A-Za-z_])/;
 
-export function xPostSource(source: string): string {
-  return rewriteOutsideFences(source);
+export type XPostSourceWithLineMap = {
+  source: string;
+  lineMap: number[];
+};
+
+export function xPostSourceWithLineMap(source: string): XPostSourceWithLineMap {
+  const { text, lineMap } = rewriteOutsideFences(source);
+  return { source: text, lineMap };
 }
 
-const rewriteEmbeds = (text: string): string =>
-  text.replace(EMBED_BLOCK, (block) => {
-    const [, user, id] = STATUS_LINK.exec(block) ?? [];
-    if (id === undefined) {
-      return block;
-    }
+export function xPostSource(source: string): string {
+  return xPostSourceWithLineMap(source).source;
+}
 
-    return `<${X_POST_COMPONENT} url="https://x.com/${user ?? "i"}/status/${id}" />`;
-  });
+const rewriteEmbed = (block: string): string => {
+  const [, user, id] = STATUS_LINK.exec(block) ?? [];
+  if (id === undefined) {
+    return block;
+  }
+
+  return `<${X_POST_COMPONENT} url="https://x.com/${user ?? "i"}/status/${id}" />`;
+};
+
+type LineMappedText = {
+  text: string;
+  lineMap: number[];
+};
+
+const countLineBreaks = (text: string): number => {
+  let count = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] === "\n") {
+      count += 1;
+    }
+  }
+  return count;
+};
+
+function rewriteEmbedsWithLineMap(text: string, startLine: number): LineMappedText {
+  if (text === "") {
+    return { text: "", lineMap: [startLine] };
+  }
+
+  const lines: string[] = [];
+  const lineMap: number[] = [];
+  const append = (piece: string, pieceStartLine: number): void => {
+    if (piece === "") {
+      return;
+    }
+    const parts = piece.split("\n");
+    parts.forEach((part, index) => {
+      const line = pieceStartLine + index;
+      if (lines.length === 0) {
+        lines.push(part);
+        lineMap.push(line);
+      } else if (index === 0) {
+        lines[lines.length - 1] = (lines[lines.length - 1] ?? "") + part;
+      } else {
+        lines.push(part);
+        lineMap.push(line);
+      }
+    });
+  };
+
+  let cursor = 0;
+  for (const match of text.matchAll(new RegExp(EMBED_BLOCK.source, EMBED_BLOCK.flags))) {
+    const index = match.index ?? 0;
+    const block = match[0];
+    append(text.slice(cursor, index), startLine + countLineBreaks(text.slice(0, cursor)));
+    append(rewriteEmbed(block), startLine + countLineBreaks(text.slice(0, index)));
+    cursor = index + block.length;
+  }
+  append(text.slice(cursor), startLine + countLineBreaks(text.slice(0, cursor)));
+
+  return { text: lines.join("\n"), lineMap };
+}
 
 const FENCE_OPEN = /^\s{0,3}(`{3,}|~{3,})/;
 
-function rewriteOutsideFences(source: string): string {
+function rewriteOutsideFences(source: string): LineMappedText {
   const lines = source.split("\n");
-  const out: string[] = [];
+  const outLines: string[] = [];
+  const lineMap: number[] = [];
   let buffer: string[] = [];
+  let bufferStart = 0;
   let fenceChar: string | undefined;
   let fenceLength = 0;
 
   const flush = () => {
-    if (buffer.length > 0) {
-      out.push(rewriteEmbeds(buffer.join("\n")));
-      buffer = [];
+    if (buffer.length === 0) {
+      return;
     }
+    const mapped = rewriteEmbedsWithLineMap(buffer.join("\n"), bufferStart + 1);
+    outLines.push(...mapped.text.split("\n"));
+    lineMap.push(...mapped.lineMap);
+    buffer = [];
   };
 
-  for (const line of lines) {
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? "";
     const fence = FENCE_OPEN.exec(line)?.[1];
 
     if (fenceChar === undefined) {
@@ -46,14 +115,19 @@ function rewriteOutsideFences(source: string): string {
         flush();
         fenceChar = fence[0];
         fenceLength = fence.length;
-        out.push(line);
+        outLines.push(line);
+        lineMap.push(index + 1);
       } else {
+        if (buffer.length === 0) {
+          bufferStart = index;
+        }
         buffer.push(line);
       }
       continue;
     }
 
-    out.push(line);
+    outLines.push(line);
+    lineMap.push(index + 1);
     const closing = /^\s{0,3}(`{3,}|~{3,})\s*$/.exec(line)?.[1];
     if (closing !== undefined && closing[0] === fenceChar && closing.length >= fenceLength) {
       fenceChar = undefined;
@@ -62,7 +136,7 @@ function rewriteOutsideFences(source: string): string {
   }
 
   flush();
-  return out.join("\n");
+  return { text: outLines.join("\n"), lineMap };
 }
 
 export function xPostStatusId(url: string): string | undefined {

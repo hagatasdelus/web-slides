@@ -139,4 +139,147 @@ $$
 `),
     ).toThrow(/speaker-notes/);
   });
+
+  test("rejects an indented speaker notes marker swallowed by math", () => {
+    expect(() =>
+      parseDeck(`---
+title: Deck
+slide: true
+---
+
+## One
+
+$$
+x
+   ::speaker-notes::
+secret
+$$
+`),
+    ).toThrow(/speaker-notes/);
+  });
+
+  test("rejects a CR-only deck whose slide boundary is swallowed", () => {
+    const source = [
+      "---",
+      "title: Deck",
+      "slide: true",
+      "---",
+      "",
+      "## One",
+      "",
+      "$$",
+      "x",
+      "",
+      "---",
+      "",
+      "## Two",
+    ].join("\r");
+
+    expect(() => parseDeck(source)).toThrow(/slide boundary/);
+  });
+
+  test("allows a closed display math block containing a separator-like line", () => {
+    const parsed = parseDeck(`---
+title: Deck
+slide: true
+---
+
+## One
+
+$$
+x
+---
+$$
+
+::speaker-notes::
+note
+`);
+
+    expect(parsed.pages).toHaveLength(1);
+    expect(JSON.stringify(parsed.pages[0]?.content)).toContain("---");
+    expect(parsed.pages[0]?.notes).toBe("note");
+  });
+
+  test("rejects an unclosed block whose content ends with dollar signs", () => {
+    expect(() =>
+      parseDeck(`---
+title: Deck
+slide: true
+---
+
+## One
+
+$$
+x$$
+
+---
+
+## Two
+`),
+    ).toThrow(/slide boundary/);
+  });
+
+  test("keeps a later notes directive inside display math in the notes", () => {
+    const parsed = parseDeck(`---
+title: Deck
+slide: true
+---
+
+## One
+
+::speaker-notes::
+first
+
+$$
+x
+::speaker-notes::
+third
+$$
+`);
+
+    expect(parsed.pages[0]?.notes).toContain("third");
+    expect(parsed.pages[0]?.notes).toContain("$$");
+  });
+
+  test("does not apply slide boundary rejection to ordinary pages", () => {
+    const parsed = parseDeck(`---
+title: Page
+---
+
+## Heading
+
+$$
+x
+---
+::speaker-notes::
+$$
+`);
+
+    expect(parsed.pages).toHaveLength(1);
+  });
+
+  test("reports the original source line after a multiline X embed", () => {
+    const lines = [
+      "---",
+      "title: Deck",
+      "slide: true",
+      "---",
+      "",
+      "## One",
+      "",
+      '<blockquote class="twitter-tweet"><p>line one',
+      "",
+      'line two</p>&mdash; Example (@example) <a href="https://x.com/example/status/1234567890123456789">date</a></blockquote>',
+      "",
+      "$$",
+      "x",
+      "---",
+      "## Two",
+    ];
+    const expectedLine = lines.indexOf("$$") + 1;
+
+    expect(() => parseDeck(lines.join("\n"))).toThrow(
+      new RegExp(`line ${expectedLine}: close the math block before a slide boundary`),
+    );
+  });
 });
