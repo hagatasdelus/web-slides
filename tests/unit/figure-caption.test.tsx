@@ -18,7 +18,9 @@ describe("an image in a slide", () => {
   test("turns the markdown title into a figcaption", () => {
     const html = renderDeckBody(deck, { current: 4 });
 
-    expect(html).toContain("<figcaption>キャプションは figcaption になる</figcaption>");
+    expect(html).toContain(
+      "<figcaption><span>キャプションは figcaption になる</span></figcaption>",
+    );
   });
 
   test("keeps the alt text on the image", () => {
