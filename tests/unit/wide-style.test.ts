@@ -31,7 +31,7 @@ describe("wide layout", () => {
   test("maximizes the image within the available box without changing its ratio", () => {
     expect(bodyFor(`${IMAGE_ONLY} .slide-body`)).toMatch(/(?:^|\n)\s*height: 100%;/);
     expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("flex: none;");
-    expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("width: 100%;");
+    expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("width: 100cqi;");
     expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("height: auto;");
     expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("max-height: calc(100cqh - 1.4em);");
     expect(bodyFor(`${IMAGE_ONLY} img`)).toContain("min-height: 0;");

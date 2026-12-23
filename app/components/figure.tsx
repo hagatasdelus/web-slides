@@ -14,7 +14,9 @@ export function Figure({ src, alt = "", caption }: FigureProps) {
   return (
     <figure>
       {image}
-      <figcaption>{caption}</figcaption>
+      <figcaption>
+        <span>{caption}</span>
+      </figcaption>
     </figure>
   );
 }
