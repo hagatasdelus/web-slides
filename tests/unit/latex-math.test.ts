@@ -97,6 +97,13 @@ describe("LaTeX math rendering", () => {
     expect(html).not.toContain('class="katex"');
   });
 
+  test("does not confuse a math-fence language with the protected fence", () => {
+    const html = renderNotes("```math-fence\n$a + b$\n```");
+
+    expect(html).toContain('<code class="language-math-fence">$a + b$');
+    expect(html).not.toContain('class="katex"');
+  });
+
   test("rejects a math block that crosses a slide boundary", () => {
     expect(() =>
       parseDeck(`---
@@ -127,8 +134,7 @@ slide: true
 
 $$
 x
-::speaker-notes::
-secret
+::speaker-notes:: secret
 $$
 `),
     ).toThrow(/speaker-notes/);

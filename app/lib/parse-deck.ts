@@ -62,7 +62,7 @@ function assertMathDoesNotCrossBoundaries(
     }
     const lines = source.slice(start, end).split(/\r?\n/);
     const crosses = lines.some(
-      (line) => SLIDE_BOUNDARY.test(line) || line.trim() === SPEAKER_NOTES_DIRECTIVE,
+      (line) => SLIDE_BOUNDARY.test(line) || line.startsWith(SPEAKER_NOTES_DIRECTIVE),
     );
     if (!crosses) {
       return;

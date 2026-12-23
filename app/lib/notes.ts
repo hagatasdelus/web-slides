@@ -41,35 +41,59 @@ const sanitizeUrls = () => (tree: HastNode) => {
   walk(tree);
 };
 
-const MATH_FENCE_CLASS = "language-math-fence";
-
-const renameMathFenceClass = (from: string, to: string) => () => (tree: HastNode) => {
-  const walk = (node: HastNode): void => {
-    if (node.type === "element" && node.tagName === "code" && node.properties !== undefined) {
-      const classes = node.properties.className;
-      if (
-        Array.isArray(classes) &&
-        classes.includes(from) &&
-        !classes.includes("math-display") &&
-        !classes.includes("math-inline")
-      ) {
-        node.properties.className = classes.map((name) => (name === from ? to : name));
+const createMathFenceProtection = () => {
+  const saved = new WeakMap<HastNode, unknown[]>();
+  const visitCode = (tree: HastNode, action: (node: HastNode) => void): void => {
+    const walk = (node: HastNode): void => {
+      if (node.type === "element" && node.tagName === "code" && node.properties !== undefined) {
+        action(node);
       }
-    }
-    for (const child of node.children ?? []) {
-      walk(child);
-    }
+      for (const child of node.children ?? []) {
+        walk(child);
+      }
+    };
+    walk(tree);
   };
-  walk(tree);
+
+  return {
+    protect: () => (tree: HastNode) => {
+      visitCode(tree, (node) => {
+        const classes = node.properties?.className;
+        if (
+          Array.isArray(classes) &&
+          classes.includes("language-math") &&
+          !classes.includes("math-display") &&
+          !classes.includes("math-inline")
+        ) {
+          saved.set(node, classes);
+          node.properties = {
+            ...node.properties,
+            className: classes.filter((name) => name !== "language-math"),
+          };
+        }
+      });
+    },
+    restore: () => (tree: HastNode) => {
+      visitCode(tree, (node) => {
+        const classes = saved.get(node);
+        if (classes !== undefined) {
+          node.properties = { ...node.properties, className: classes };
+          saved.delete(node);
+        }
+      });
+    },
+  };
 };
+
+const mathFences = createMathFenceProtection();
 
 const processor = unified()
   .use(remarkParse)
   .use(remarkMath)
   .use(remarkRehype)
-  .use(renameMathFenceClass("language-math", MATH_FENCE_CLASS))
+  .use(mathFences.protect)
   .use(rehypeKatex, { output: "htmlAndMathml", trust: false })
-  .use(renameMathFenceClass(MATH_FENCE_CLASS, "language-math"))
+  .use(mathFences.restore)
   .use(sanitizeUrls)
   .use(rehypeStringify);
 

@@ -30,11 +30,11 @@ function importsKatexCss(source: string): boolean {
 
 function importsMathRuntime(source: string): boolean {
   for (const specifier of importSpecifiers(source)) {
-    const packageName = specifier.split("/")[0];
+    const path = specifier.split("?")[0] ?? specifier;
+    const packageName = path.split("/")[0];
     if (packageName !== "katex" && packageName !== "rehype-katex") {
       continue;
     }
-    const path = specifier.split("?")[0] ?? specifier;
     if (path.endsWith(".css")) {
       continue;
     }
