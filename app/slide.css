@@ -1,3 +1,5 @@
+@import "katex/dist/katex.min.css";
+
 :root {
   --font-sans: -apple-system, "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
   --font-display: "Toppan Bunkyu Midashi Gothic", "凸版文久見出しゴシック", var(--font-sans);
@@ -191,6 +193,17 @@ body {
   background: var(--code-bg);
   border-radius: 0.3em;
   padding: 0.1em 0.35em;
+}
+
+.slide-body .katex {
+  font-size: 1.05em;
+}
+
+.slide-body .katex-display {
+  margin: 0.4em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
 }
 
 .slide-body blockquote {

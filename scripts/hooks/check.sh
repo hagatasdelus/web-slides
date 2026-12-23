@@ -42,4 +42,6 @@ cd "$ROOT" && bun scripts/check-public-size.ts || exit 1
 
 cd "$ROOT" && bun scripts/check-leaks.ts || exit 1
 
+cd "$ROOT" && bun scripts/check-latex-math.ts || exit 1
+
 echo "checks ok"
