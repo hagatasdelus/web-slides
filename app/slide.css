@@ -198,6 +198,7 @@ body {
   border-left: 0.25em solid var(--line);
   padding-left: 0.8em;
   color: var(--muted);
+  container-type: inline-size;
 }
 
 .slide-body hr {
@@ -215,8 +216,8 @@ body {
   border-radius: 0.4em;
 }
 
-/* SVG without intrinsic dimensions needs a definite size inside a shrink-to-fit figure. */
-.slide-body img[src$=".svg" i] {
+/* CSS cannot tell viewBox-only SVGs apart, so every SVG gets a definite height to avoid collapsing. */
+.slide-body img:is([src*=".svg" i], [src^="data:image/svg" i]) {
   width: auto;
   height: 55cqh;
   object-position: bottom;
@@ -367,6 +368,7 @@ body {
   flex-direction: column;
   gap: 0.7em;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .slide.right .slide-aside {
@@ -392,7 +394,7 @@ body {
   max-height: 60cqh;
 }
 
-.slide.wide img:where([src$=".svg" i]) {
+.slide.wide img:where(:is([src*=".svg" i], [src^="data:image/svg" i])) {
   height: 60cqh;
 }
 
@@ -403,7 +405,7 @@ body {
 .slide.wide:not(:has(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, table)):has(img)
   .slide-body {
   height: 100%;
-  justify-content: center;
+  justify-content: safe center;
 }
 
 .slide.wide:not(:has(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, table)):has(img) img {
@@ -1045,11 +1047,11 @@ html[data-vertical="true"] .slide.wide .slide-body img {
   max-height: none;
 }
 
-html[data-vertical="true"] .slide-body img[src$=".svg" i] {
+html[data-vertical="true"] .slide-body img:is([src*=".svg" i], [src^="data:image/svg" i]) {
   height: auto;
 }
 
-html[data-vertical="true"] .slide-body figure img[src$=".svg" i] {
+html[data-vertical="true"] .slide-body figure img:is([src*=".svg" i], [src^="data:image/svg" i]) {
   width: 100cqi;
   max-height: none;
 }

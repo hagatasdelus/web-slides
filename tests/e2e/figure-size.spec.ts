@@ -252,6 +252,59 @@ test("keeps vertical images at their intrinsic aspect ratio in default and wide 
   }
 });
 
+test("keeps vertical image size consistent with and without a caption", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/demo/2/");
+  await expect(page.locator('html[data-client="ready"]')).toBeAttached();
+  await page.evaluate(() => document.fonts.ready);
+
+  const sizes = await page.evaluate(async () => {
+    const slide = document.querySelector(".slide.active");
+    const body = slide?.querySelector(".slide-body");
+    if (slide === null || slide === undefined || body === null || body === undefined) {
+      throw new Error("the active slide is missing");
+    }
+    const results: Record<string, Record<string, { width: number; height: number }>> = {};
+    for (const layout of ["default", "center"]) {
+      slide.className = layout === "default" ? "slide active" : `slide active ${layout}`;
+      results[layout] = {};
+      for (const kind of ["bare", "captioned"]) {
+        body.innerHTML = "";
+        const img = document.createElement("img");
+        img.src = "/images/sample.svg";
+        img.alt = "";
+        img.loading = "lazy";
+        if (kind === "bare") {
+          body.append(img);
+        } else {
+          const figure = document.createElement("figure");
+          const figcaption = document.createElement("figcaption");
+          const captionLine = document.createElement("span");
+          captionLine.textContent = "短い";
+          figcaption.append(captionLine);
+          figure.append(img, figcaption);
+          body.append(figure);
+        }
+        if (!img.complete) {
+          await new Promise((resolve, reject) => {
+            img.addEventListener("load", resolve, { once: true });
+            img.addEventListener("error", reject, { once: true });
+          });
+        }
+        await img.decode();
+        const rect = img.getBoundingClientRect();
+        results[layout]![kind] = { width: rect.width, height: rect.height };
+      }
+    }
+    return results;
+  });
+
+  for (const layout of ["default", "center"]) {
+    expect(sizes[layout]?.bare?.width).toBeCloseTo(sizes[layout]?.captioned?.width ?? 0, 1);
+    expect(sizes[layout]?.bare?.height).toBeCloseTo(sizes[layout]?.captioned?.height ?? 0, 1);
+  }
+});
+
 test("keeps nested images within their parent width", async ({ page }) => {
   await openDemo(page);
 
@@ -286,4 +339,162 @@ test("keeps nested images within their parent width", async ({ page }) => {
   });
 
   expect(fits).toBe(true);
+});
+
+test("keeps nested figure captions within their parent width", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/demo/2/");
+  await expect(page.locator('html[data-client="ready"]')).toBeAttached();
+  await page.evaluate(() => document.fonts.ready);
+
+  const fits = await page.evaluate(async () => {
+    const body = document.querySelector(".slide.active .slide-body");
+    if (body === null) {
+      throw new Error("the active slide body is missing");
+    }
+    body.innerHTML = "";
+    const blockquote = document.createElement("blockquote");
+    const figure = document.createElement("figure");
+    const img = document.createElement("img");
+    img.src = "/images/sample.svg";
+    img.alt = "";
+    const figcaption = document.createElement("figcaption");
+    const captionLine = document.createElement("span");
+    captionLine.textContent = "とても長いキャプション".repeat(8);
+    figcaption.append(captionLine);
+    figure.append(img, figcaption);
+    blockquote.append(figure);
+    body.append(blockquote);
+    if (!img.complete) {
+      await new Promise((resolve, reject) => {
+        img.addEventListener("load", resolve, { once: true });
+        img.addEventListener("error", reject, { once: true });
+      });
+    }
+    await img.decode();
+    const style = getComputedStyle(blockquote);
+    const rect = blockquote.getBoundingClientRect();
+    const left =
+      rect.left + Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.paddingLeft);
+    const right =
+      rect.right -
+      Number.parseFloat(style.borderRightWidth) -
+      Number.parseFloat(style.paddingRight);
+    const captionRect = figcaption.getBoundingClientRect();
+    return captionRect.left >= left - 1 && captionRect.right <= right + 1;
+  });
+
+  expect(fits).toBe(true);
+});
+
+test("keeps the first image visible when a wide slide has multiple images", async ({ page }) => {
+  await openDemo(page);
+
+  const visible = await page.evaluate(async () => {
+    const slide = document.querySelector(".slide.active");
+    const body = slide?.querySelector(".slide-body");
+    if (slide === null || slide === undefined || body === null || body === undefined) {
+      throw new Error("the active slide is missing");
+    }
+    slide.className = "slide active wide";
+    body.innerHTML = "";
+    const images = [0, 1].map(() => {
+      const img = document.createElement("img");
+      img.src = "/images/sample.svg";
+      img.alt = "";
+      body.append(img);
+      return img;
+    });
+    for (const img of images) {
+      if (!img.complete) {
+        await new Promise((resolve, reject) => {
+          img.addEventListener("load", resolve, { once: true });
+          img.addEventListener("error", reject, { once: true });
+        });
+      }
+      await img.decode();
+    }
+    return images[0]!.getBoundingClientRect().top >= body.getBoundingClientRect().top - 1;
+  });
+
+  expect(visible).toBe(true);
+});
+
+test("keeps the image top visible when a wide image-only caption wraps to three lines", async ({
+  page,
+}) => {
+  await openDemo(page);
+
+  const visible = await page.evaluate(async () => {
+    const slide = document.querySelector(".slide.active");
+    const body = slide?.querySelector(".slide-body");
+    if (slide === null || slide === undefined || body === null || body === undefined) {
+      throw new Error("the active slide is missing");
+    }
+    slide.className = "slide active wide";
+    body.innerHTML = "";
+    const figure = document.createElement("figure");
+    const img = document.createElement("img");
+    img.src = "/images/sample.svg";
+    img.alt = "";
+    const figcaption = document.createElement("figcaption");
+    const captionLine = document.createElement("span");
+    captionLine.textContent =
+      "とても長いキャプションとても長いキャプションとても長いキャプションとても長いキャプション".repeat(
+        4,
+      );
+    figcaption.append(captionLine);
+    figure.append(img, figcaption);
+    body.append(figure);
+    if (!img.complete) {
+      await new Promise((resolve, reject) => {
+        img.addEventListener("load", resolve, { once: true });
+        img.addEventListener("error", reject, { once: true });
+      });
+    }
+    await img.decode();
+    return img.getBoundingClientRect().top >= body.getBoundingClientRect().top - 1;
+  });
+
+  expect(visible).toBe(true);
+});
+
+test("applies SVG sizing to URLs with fragments and data URLs", async ({ page }) => {
+  await openDemo(page);
+
+  const sized = await page.evaluate(async () => {
+    const body = document.querySelector(".slide.active .slide-body");
+    if (body === null) {
+      throw new Error("the active slide body is missing");
+    }
+    const dataUrl = `data:image/svg+xml,${encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300"><rect width="480" height="300"/></svg>',
+    )}`;
+    const results: boolean[] = [];
+    for (const src of ["/images/sample.svg#fragment", dataUrl]) {
+      body.innerHTML = "";
+      const figure = document.createElement("figure");
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = "";
+      const figcaption = document.createElement("figcaption");
+      const captionLine = document.createElement("span");
+      captionLine.textContent = "キャプション";
+      figcaption.append(captionLine);
+      figure.append(img, figcaption);
+      body.append(figure);
+      if (!img.complete) {
+        await new Promise((resolve, reject) => {
+          img.addEventListener("load", resolve, { once: true });
+          img.addEventListener("error", reject, { once: true });
+        });
+      }
+      await img.decode();
+      const rect = img.getBoundingClientRect();
+      results.push(rect.width > 1 && rect.height > 1);
+    }
+    return results;
+  });
+
+  expect(sized).toEqual([true, true]);
 });
