@@ -1,7 +1,17 @@
+import katex from "katex";
+
 import { expect, test } from "./fixtures.ts";
 import { openPresenter } from "./helpers.ts";
 
 const MATH_PAGE = "/long-demo/50/";
+const CONVOLUTION_TEX = String.raw`s(i,j,c_2)=\sum_{c_1 \in \{C_1\}}\sum_{(k,l)\in \mathcal{N}} w(k,l,c_1,c_2)\,x(i+k,j+l,c_1)+b(c_2)`;
+const CLIP_VIEWPORTS = [
+  { width: 1280, height: 720 },
+  { width: 1920, height: 1080 },
+  { width: 2560, height: 1440 },
+  { width: 3440, height: 1440 },
+  { width: 844, height: 390 },
+];
 
 test("renders inline, display and literal code math on the demo slide", async ({ page }) => {
   await openPresenter(page, MATH_PAGE);
@@ -94,6 +104,59 @@ test("keeps math readable in both themes", async ({ page }) => {
 
   expect(colors.dark).toBe("rgb(244, 244, 245)");
   expect(colors.light).toBe("rgb(24, 24, 27)");
+});
+
+test("keeps sum limits visible when tall slide content squeezes display math", async ({ page }) => {
+  const displayHtml = katex.renderToString(CONVOLUTION_TEX, {
+    displayMode: true,
+    output: "htmlAndMathml",
+  });
+
+  for (const viewport of CLIP_VIEWPORTS) {
+    const label = `${viewport.width}x${viewport.height}`;
+    await page.setViewportSize(viewport);
+    await openPresenter(page, MATH_PAGE);
+
+    await page.evaluate((html) => {
+      const slide = document.querySelector(".slide.active");
+      if (slide === null) {
+        throw new Error("the active slide is missing");
+      }
+      const body = slide.querySelector(".slide-body");
+      if (body === null) {
+        throw new Error("the active slide body is missing");
+      }
+      slide.classList.add("wide");
+      body.innerHTML = `<h2>The convolution equation</h2>${html}<figure><img src="/images/sample.svg" alt=""><figcaption>caption</figcaption></figure>`;
+    }, displayHtml);
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+
+    const metrics = await page.evaluate(() => {
+      const display = document.querySelector<HTMLElement>(".slide.active .katex-display");
+      if (display === null) {
+        throw new Error("display math is missing");
+      }
+      const displayRect = display.getBoundingClientRect();
+      let lowestBottom = -Infinity;
+      for (const node of display.querySelectorAll("*")) {
+        const rect = node.getBoundingClientRect();
+        if (rect.height === 0 && rect.width === 0) {
+          continue;
+        }
+        lowestBottom = Math.max(lowestBottom, rect.bottom);
+      }
+      return {
+        height: displayRect.height,
+        clippedBelow: Math.max(0, lowestBottom - displayRect.bottom),
+      };
+    });
+
+    expect(metrics.height, label).toBeGreaterThan(0);
+    expect(metrics.clippedBelow, label).toBeLessThanOrEqual(1);
+  }
 });
 
 test("renders math in speaker notes", async ({ page }) => {

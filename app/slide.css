@@ -201,6 +201,7 @@ body {
 }
 
 .slide-body .katex-display {
+  flex: none;
   margin: 0.4em 0;
   overflow-x: auto;
   overflow-y: hidden;

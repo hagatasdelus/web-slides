@@ -453,6 +453,9 @@ export function checkLatexMath(options: LatexMathCheckOptions): LatexMathReport 
   if (!/\.katex-display\s*\{[^}]*text-align:\s*center/s.test(css)) {
     errors.push("app/slide.css does not center .katex-display");
   }
+  if (!/\.katex-display\s*\{[^}]*flex:\s*none/s.test(css)) {
+    errors.push("app/slide.css does not stop .katex-display from shrinking in the flex column");
+  }
 
   for (const [path, source] of [
     ["app/client.ts", client],
