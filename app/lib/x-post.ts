@@ -14,7 +14,7 @@ export type XPostSourceWithLineMap = {
 };
 
 export function xPostSourceWithLineMap(source: string): XPostSourceWithLineMap {
-  const { text, lineMap } = rewriteOutsideFences(source.replace(/\r\n?/g, "\n"));
+  const { text, lineMap } = rewriteOutsideFences(source);
   return { source: text, lineMap };
 }
 
@@ -36,10 +36,17 @@ type LineMappedText = {
   lineMap: number[];
 };
 
+const LINE_BREAK = /\r\n|\r|\n/;
+
 const countLineBreaks = (text: string): number => {
   let count = 0;
   for (let index = 0; index < text.length; index += 1) {
-    if (text[index] === "\n") {
+    if (text[index] === "\r") {
+      count += 1;
+      if (text[index + 1] === "\n") {
+        index += 1;
+      }
+    } else if (text[index] === "\n") {
       count += 1;
     }
   }
@@ -57,7 +64,7 @@ function rewriteEmbedsWithLineMap(text: string, startLine: number): LineMappedTe
     if (piece === "") {
       return;
     }
-    const parts = piece.split("\n");
+    const parts = piece.split(LINE_BREAK);
     parts.forEach((part, index) => {
       const line = pieceStartLine + index;
       if (lines.length === 0) {
@@ -88,7 +95,7 @@ function rewriteEmbedsWithLineMap(text: string, startLine: number): LineMappedTe
 const FENCE_OPEN = /^\s{0,3}(`{3,}|~{3,})/;
 
 function rewriteOutsideFences(source: string): LineMappedText {
-  const lines = source.split("\n");
+  const lines = source.split(LINE_BREAK);
   const outLines: string[] = [];
   const lineMap: number[] = [];
   let buffer: string[] = [];
