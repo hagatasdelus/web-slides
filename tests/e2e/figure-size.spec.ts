@@ -6,7 +6,6 @@ const CAPTIONS = {
   long: "とても長いキャプションとても長いキャプションとても長いキャプションとても長いキャプション",
 };
 const LAYOUTS = ["default", "center", "right", "wide"];
-const ALIGN_LAYOUTS = LAYOUTS;
 
 type Measurement = {
   width: number;
@@ -18,7 +17,7 @@ type Measurement = {
   captionTextAlign: string | null;
 };
 
-const measure = (page: import("@playwright/test").Page, layouts = LAYOUTS) =>
+const measure = (page: import("@playwright/test").Page) =>
   page.evaluate(
     async ({ layouts, captions }) => {
       const slide = document.querySelector(".slide.active");
@@ -95,7 +94,7 @@ const measure = (page: import("@playwright/test").Page, layouts = LAYOUTS) =>
       slide.className = "slide active";
       return results;
     },
-    { layouts, captions: CAPTIONS },
+    { layouts: LAYOUTS, captions: CAPTIONS },
   );
 
 test("keeps image size independent of caption length in every layout", async ({ page }) => {
@@ -122,8 +121,8 @@ test("centers the caption below the image in every layout", async ({ page }) => 
   await expect(page.locator('html[data-client="ready"]')).toBeAttached();
   await page.evaluate(() => document.fonts.ready);
 
-  const measured = await measure(page, ALIGN_LAYOUTS);
-  for (const layout of ALIGN_LAYOUTS) {
+  const measured = await measure(page);
+  for (const layout of LAYOUTS) {
     for (const caption of ["short", "long"]) {
       const current = measured[layout]?.[caption];
       expect(current?.captionCenter).not.toBeNull();
