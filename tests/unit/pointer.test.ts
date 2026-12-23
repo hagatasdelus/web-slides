@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 
-import { containsPoint, normalizePoint, swipeIntent, tapIntent } from "../../app/lib/pointer.ts";
+import {
+  containsPoint,
+  followPointer,
+  normalizePoint,
+  swipeIntent,
+  tapIntent,
+} from "../../app/lib/pointer.ts";
 
 const rect = { left: 100, top: 50, width: 1000, height: 500 };
 
@@ -22,6 +28,27 @@ describe("pointer coordinates", () => {
     expect(normalizePoint({ left: 0, top: 0, width: 0, height: 0 }, 10, 10)).toEqual({
       x: 0,
       y: 0,
+    });
+  });
+});
+
+describe("following a remote pointer", () => {
+  test("moves towards the target without jumping there", () => {
+    const next = followPointer({ x: 0, y: 0 }, { x: 1, y: 1 }, 16);
+
+    expect(next.x).toBeGreaterThan(0);
+    expect(next.x).toBeLessThan(0.5);
+    expect(next.y).toBe(next.x);
+  });
+
+  test("snaps to the target once it is close", () => {
+    expect(followPointer({ x: 0.9999, y: 0.5 }, { x: 1, y: 0.5 }, 1)).toEqual({ x: 1, y: 0.5 });
+  });
+
+  test("settles on the target after enough time", () => {
+    expect(followPointer({ x: 0.2, y: 0.4 }, { x: 0.8, y: 0.6 }, 1000)).toEqual({
+      x: 0.8,
+      y: 0.6,
     });
   });
 });

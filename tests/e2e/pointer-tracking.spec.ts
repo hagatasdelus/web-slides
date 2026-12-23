@@ -40,6 +40,64 @@ test("keeps up with a moving cursor", async ({ page }) => {
   }
 });
 
+test("moves the audience dot smoothly between remote pointer updates", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/demo/2/");
+  await expect(page.locator('[data-client="ready"]')).toBeAttached();
+
+  const result = await page.evaluate(async () => {
+    const deck = document.querySelector<HTMLElement>('.deck[data-mode="audience"]');
+    if (deck === null) {
+      throw new Error("the stage was not laid out");
+    }
+    const dot = deck.querySelector<HTMLElement>(".pointer-dot");
+    if (dot === null) {
+      throw new Error("the dot was not mounted");
+    }
+
+    const channel = new BroadcastChannel("slides-state");
+    const post = (x: number, y: number, stamp: number) => {
+      channel.postMessage({
+        deck: "demo",
+        page: 2,
+        selection: "",
+        pointer: { x, y },
+        updatedAt: new Date(stamp).toISOString(),
+      });
+    };
+    const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    const centerX = () => {
+      const host = deck.getBoundingClientRect();
+      const rect = dot.getBoundingClientRect();
+      return (rect.left + rect.width / 2 - host.left) / host.width;
+    };
+
+    const base = Date.now() + 60_000;
+    post(0.1, 0.5, base);
+    for (let attempt = 0; attempt < 30 && dot.hidden; attempt += 1) {
+      await frame();
+    }
+    const start = centerX();
+
+    post(0.8, 0.5, base + 1000);
+    const samples: number[] = [];
+    const until = performance.now() + 600;
+    while (performance.now() < until) {
+      await frame();
+      samples.push(centerX());
+    }
+    channel.close();
+    return { start, samples };
+  });
+
+  expect(result.start).toBeCloseTo(0.1, 2);
+  expect(result.samples.filter((x) => x > 0.15 && x < 0.79).length).toBeGreaterThanOrEqual(1);
+  expect(result.samples.at(-1)).toBeCloseTo(0.8, 2);
+  expect(
+    result.samples.every((x, index) => index === 0 || x >= (result.samples[index - 1] ?? 0)),
+  ).toBe(true);
+});
+
 type Send = { at: number; pointer: Point | null };
 
 const trackSends = (page: import("@playwright/test").Page) =>

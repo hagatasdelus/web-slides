@@ -55,7 +55,7 @@ export function mountNotes(notes: HTMLElement): void {
       if (state.page !== null) {
         show(state.page, { publish: false });
       }
-      dots.get(page)?.show(state.pointer);
+      dots.get(page)?.follow(state.pointer);
     },
   });
 

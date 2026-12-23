@@ -1,5 +1,11 @@
 import type { Pointer } from "../lib/slide-state.ts";
-import { containsPoint, normalizePoint, type Rect } from "../lib/pointer.ts";
+import {
+  containsPoint,
+  followPointer,
+  normalizePoint,
+  type Point,
+  type Rect,
+} from "../lib/pointer.ts";
 import { createThrottle } from "../lib/throttle.ts";
 
 export const POINTER_SEND_INTERVAL_MS = 100;
@@ -97,6 +103,7 @@ export function mountPointer({ element, onMove, onSend, onLeave }: PointerSurfac
 
 export type Dot = {
   show(pointer: Pointer | null): void;
+  follow(pointer: Pointer | null): void;
 };
 
 export function createDot(host: HTMLElement): Dot {
@@ -105,16 +112,119 @@ export function createDot(host: HTMLElement): Dot {
   dot.hidden = true;
   host.append(dot);
 
-  return {
-    show(pointer) {
-      if (pointer === null) {
-        dot.hidden = true;
-        return;
-      }
+  let target: Point | undefined;
+  let current: Point | undefined;
+  let frame = 0;
+  let lastFrame = 0;
+  let width = 0;
+  let height = 0;
+  let borderLeft = 0;
+  let borderTop = 0;
 
-      dot.hidden = false;
-      dot.style.left = `${pointer.x * 100}%`;
-      dot.style.top = `${pointer.y * 100}%`;
-    },
+  const measure = () => {
+    const rect = host.getBoundingClientRect();
+    width = rect.width;
+    height = rect.height;
+    borderLeft = host.clientLeft;
+    borderTop = host.clientTop;
   };
+
+  const place = (point: Point) => {
+    const x = point.x * width - borderLeft;
+    const y = point.y * height - borderTop;
+    dot.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+  };
+
+  const stop = () => {
+    if (frame !== 0) {
+      window.cancelAnimationFrame(frame);
+      frame = 0;
+    }
+  };
+
+  const hide = () => {
+    stop();
+    target = undefined;
+    current = undefined;
+    dot.hidden = true;
+  };
+
+  const step = (now: number) => {
+    frame = 0;
+    if (current === undefined || target === undefined) {
+      return;
+    }
+
+    current = followPointer(current, target, now - lastFrame);
+    lastFrame = now;
+    place(current);
+
+    if (current.x !== target.x || current.y !== target.y) {
+      frame = window.requestAnimationFrame(step);
+    }
+  };
+
+  const schedule = () => {
+    if (frame !== 0) {
+      return;
+    }
+
+    lastFrame = performance.now();
+    frame = window.requestAnimationFrame(step);
+  };
+
+  const show = (pointer: Pointer | null) => {
+    if (pointer === null) {
+      hide();
+      return;
+    }
+
+    stop();
+    measure();
+    current = pointer;
+    target = pointer;
+    place(current);
+    dot.hidden = false;
+  };
+
+  const follow = (pointer: Pointer | null) => {
+    if (pointer === null) {
+      hide();
+      return;
+    }
+
+    if (dot.hidden || current === undefined) {
+      show(pointer);
+      return;
+    }
+
+    target = pointer;
+    if (current.x === pointer.x && current.y === pointer.y) {
+      stop();
+      place(current);
+      return;
+    }
+
+    schedule();
+  };
+
+  const resize =
+    typeof ResizeObserver === "undefined"
+      ? undefined
+      : new ResizeObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.target !== host) {
+              continue;
+            }
+            const size = entry.borderBoxSize?.[0];
+            width = size?.inlineSize ?? entry.contentRect.width;
+            height = size?.blockSize ?? entry.contentRect.height;
+            if (current !== undefined) {
+              place(current);
+            }
+          }
+        });
+  resize?.observe(host);
+
+  return { show, follow };
 }

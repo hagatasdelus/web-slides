@@ -793,6 +793,8 @@ html[data-theme="dark"] .code-highlight .shiki span {
 
 .pointer-dot {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 2.4%;
   aspect-ratio: 1;
   border-radius: 50%;

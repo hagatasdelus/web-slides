@@ -105,7 +105,7 @@ export function mountAudience(deck: HTMLElement): void {
       if (state.page !== null && state.page !== page) {
         show(state.page, { publish: false });
       }
-      dot.show(state.pointer);
+      dot.follow(state.pointer);
     },
   });
 
