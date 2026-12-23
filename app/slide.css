@@ -1040,7 +1040,8 @@ html[data-vertical="true"] .slide-aside img {
   max-width: 100%;
 }
 
-html[data-vertical="true"] .slide-body img {
+html[data-vertical="true"] .slide-body img,
+html[data-vertical="true"] .slide.wide .slide-body img {
   max-height: none;
 }
 
