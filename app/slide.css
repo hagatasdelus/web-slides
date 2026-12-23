@@ -410,7 +410,7 @@ body {
   flex: none;
   width: 100cqi;
   height: auto;
-  max-height: calc(100cqh - 1.4em);
+  max-height: calc(100cqh - 2.4em);
   min-height: 0;
   margin: 0 auto;
   object-fit: contain;

@@ -12,9 +12,11 @@ type Measurement = {
   width: number;
   height: number;
   imageCenter: number;
+  imageTop: number;
   imageBottom: number;
   captionCenter: number | null;
   captionTop: number | null;
+  captionBottom: number | null;
   captionWidth: number | null;
   captionLeft: number | null;
   captionRight: number | null;
@@ -25,6 +27,8 @@ type Measurement = {
   captionLineTextAlign: string | null;
   columnLeft: number;
   columnRight: number;
+  columnTop: number;
+  columnBottom: number;
 };
 
 const measure = (page: import("@playwright/test").Page) =>
@@ -99,9 +103,11 @@ const measure = (page: import("@playwright/test").Page) =>
             width: rect.width,
             height: rect.height,
             imageCenter: rect.left + rect.width / 2,
+            imageTop: rect.top,
             imageBottom: rect.bottom,
             captionCenter: captionRect ? captionRect.left + captionRect.width / 2 : null,
             captionTop: captionRect ? captionRect.top : null,
+            captionBottom: captionRect ? captionRect.bottom : null,
             captionWidth: captionRect ? captionRect.width : null,
             captionLeft: captionRect ? captionRect.left : null,
             captionRight: captionRect ? captionRect.right : null,
@@ -114,6 +120,8 @@ const measure = (page: import("@playwright/test").Page) =>
             captionLineTextAlign: captionLine ? getComputedStyle(captionLine).textAlign : null,
             columnLeft: columnRect.left,
             columnRight: columnRect.right,
+            columnTop: columnRect.top,
+            columnBottom: columnRect.bottom,
           };
         }
       }
@@ -164,6 +172,8 @@ test("centers the caption below the image in every layout", async ({ page }) => 
       expect(current?.captionRight).toBeLessThanOrEqual((current?.columnRight ?? 0) + 1);
       expect(current?.captionLineLeft).toBeGreaterThanOrEqual((current?.columnLeft ?? 0) - 1);
       expect(current?.captionLineRight).toBeLessThanOrEqual((current?.columnRight ?? 0) + 1);
+      expect(current?.imageTop).toBeGreaterThanOrEqual((current?.columnTop ?? 0) - 1);
+      expect(current?.captionBottom).toBeLessThanOrEqual((current?.columnBottom ?? 0) + 1);
     }
   }
 });
