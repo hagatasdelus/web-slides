@@ -118,11 +118,15 @@ const measure = (page: import("@playwright/test").Page) =>
     { layouts: LAYOUTS, captions: CAPTIONS },
   );
 
-test("keeps image size independent of caption length in every layout", async ({ page }) => {
+const openDemo = async (page: import("@playwright/test").Page) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/demo/2/");
   await expect(page.locator('html[data-client="ready"]')).toBeAttached();
   await page.evaluate(() => document.fonts.ready);
+};
+
+test("keeps image size independent of caption length in every layout", async ({ page }) => {
+  await openDemo(page);
 
   const measured = await measure(page);
   for (const layout of LAYOUTS) {
@@ -137,10 +141,7 @@ test("keeps image size independent of caption length in every layout", async ({ 
 });
 
 test("centers the caption below the image in every layout", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("/demo/2/");
-  await expect(page.locator('html[data-client="ready"]')).toBeAttached();
-  await page.evaluate(() => document.fonts.ready);
+  await openDemo(page);
 
   const measured = await measure(page);
   for (const layout of LAYOUTS) {
@@ -159,10 +160,7 @@ test("centers the caption below the image in every layout", async ({ page }) => 
 });
 
 test("caps the caption width at 1.1 times the image width in every layout", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("/demo/2/");
-  await expect(page.locator('html[data-client="ready"]')).toBeAttached();
-  await page.evaluate(() => document.fonts.ready);
+  await openDemo(page);
 
   const measured = await measure(page);
   for (const layout of LAYOUTS) {
