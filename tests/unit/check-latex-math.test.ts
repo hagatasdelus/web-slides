@@ -27,4 +27,21 @@ const template = \`import "katex"\`;`;
 
     expect(importSpecifiers(source)).toEqual([]);
   });
+
+  test("finds imports inside template literal expressions", () => {
+    const source = 'const value = `${import("katex")}`;';
+
+    expect(importSpecifiers(source)).toEqual(["katex"]);
+  });
+
+  test("ignores import-like text in regex literals", () => {
+    const source = `const pattern = /import("katex")/;
+const other = /require("rehype-katex")/;`;
+
+    expect(importSpecifiers(source)).toEqual([]);
+  });
+
+  test("finds a static template literal import", () => {
+    expect(importSpecifiers("const value = import(`katex`);")).toEqual(["katex"]);
+  });
 });

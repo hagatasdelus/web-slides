@@ -8,6 +8,7 @@ import {
   takeEarlyReports,
   xPostEmbedUrl,
   xPostSource,
+  xPostSourceWithLineMap,
   xPostStatusId,
 } from "../../app/lib/x-post.ts";
 
@@ -57,6 +58,16 @@ describe("a pasted X embed", () => {
     const source = pasted + "\n\n```\n" + pasted + "\n```\n\n" + pasted;
 
     expect(xPostSource(source).match(/<XPost /g)).toHaveLength(2);
+  });
+
+  test("maps rewritten lines back to CR and CRLF source lines", () => {
+    for (const ending of ["\r", "\r\n"]) {
+      const source = ["a", pasted, "b"].join(ending);
+      const mapped = xPostSourceWithLineMap(source);
+
+      expect(mapped.source).toBe(`a\n<XPost url="https://x.com/example/status/${POST_ID}" />\nb`);
+      expect(mapped.lineMap).toEqual([1, 2, 6]);
+    }
   });
 });
 

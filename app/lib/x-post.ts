@@ -14,7 +14,7 @@ export type XPostSourceWithLineMap = {
 };
 
 export function xPostSourceWithLineMap(source: string): XPostSourceWithLineMap {
-  const { text, lineMap } = rewriteOutsideFences(source);
+  const { text, lineMap } = rewriteOutsideFences(source.replace(/\r\n?/g, "\n"));
   return { source: text, lineMap };
 }
 

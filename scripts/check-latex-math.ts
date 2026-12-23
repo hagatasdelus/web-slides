@@ -17,17 +17,119 @@ const EXTERNAL_CDN = /(?:cdn\.jsdelivr|cdnjs|unpkg\.com|cdn\.bootcdn)/i;
 const EXTERNAL_CSS_IMPORT = /@import\s+(?:url\(\s*)?["']?(?:https?:)?\/\//i;
 const EXTERNAL_CSS_URL = /url\(\s*["']?(?:https?:)?\/\//i;
 type SourceToken = {
-  type: "identifier" | "string" | "punctuation";
+  type: "identifier" | "string" | "punctuation" | "literal";
   value: string;
 };
 
-function tokenizeSource(source: string): SourceToken[] {
+const REGEX_PREFIX_KEYWORDS = new Set([
+  "await",
+  "case",
+  "delete",
+  "do",
+  "else",
+  "if",
+  "in",
+  "instanceof",
+  "new",
+  "of",
+  "return",
+  "throw",
+  "typeof",
+  "void",
+  "while",
+  "with",
+  "yield",
+]);
+
+function readTemplate(
+  source: string,
+  startIndex: number,
+): { tokens: SourceToken[]; index: number } {
   const tokens: SourceToken[] = [];
-  let index = 0;
+  let index = startIndex + 1;
+  let literal = "";
+  let hasInterpolation = false;
+
+  while (index < source.length) {
+    const char = source[index] ?? "";
+    if (char === "\\") {
+      literal += source[index + 1] ?? "";
+      index += 2;
+      continue;
+    }
+    if (char === "`") {
+      index += 1;
+      if (!hasInterpolation) {
+        return { tokens: [{ type: "string", value: literal }], index };
+      }
+      tokens.push({ type: "punctuation", value: "`" });
+      return { tokens, index };
+    }
+    if (char === "$" && source[index + 1] === "{") {
+      if (!hasInterpolation) {
+        hasInterpolation = true;
+        tokens.push({ type: "punctuation", value: "`" });
+      }
+      const expression = readTokens(source, index + 2, true);
+      tokens.push(...expression.tokens);
+      index = expression.index;
+      continue;
+    }
+    literal += char;
+    index += 1;
+  }
+
+  if (!hasInterpolation) {
+    tokens.push({ type: "string", value: literal });
+  } else {
+    tokens.push({ type: "punctuation", value: "`" });
+  }
+  return { tokens, index };
+}
+
+function readTokens(
+  source: string,
+  startIndex: number,
+  stopAtBrace: boolean,
+): { tokens: SourceToken[]; index: number } {
+  const tokens: SourceToken[] = [];
+  let index = startIndex;
+  let braceDepth = stopAtBrace ? 1 : 0;
+
+  const canStartRegex = (): boolean => {
+    const previous = tokens[tokens.length - 1];
+    if (previous === undefined) {
+      return true;
+    }
+    if (previous.type === "identifier") {
+      return REGEX_PREFIX_KEYWORDS.has(previous.value);
+    }
+    if (previous.type === "punctuation") {
+      return previous.value !== ")" && previous.value !== "]" && previous.value !== "}";
+    }
+    return false;
+  };
 
   while (index < source.length) {
     const char = source[index] ?? "";
 
+    if (stopAtBrace) {
+      if (char === "{") {
+        braceDepth += 1;
+        tokens.push({ type: "punctuation", value: char });
+        index += 1;
+        continue;
+      }
+      if (char === "}") {
+        braceDepth -= 1;
+        index += 1;
+        if (braceDepth === 0) {
+          return { tokens, index };
+        }
+        tokens.push({ type: "punctuation", value: char });
+        continue;
+      }
+    }
     if (/\s/.test(char)) {
       index += 1;
       continue;
@@ -47,7 +149,35 @@ function tokenizeSource(source: string): SourceToken[] {
       index += 2;
       continue;
     }
-    if (char === '"' || char === "'" || char === "`") {
+    if (char === "/" && canStartRegex()) {
+      const start = index;
+      index += 1;
+      let inClass = false;
+      while (index < source.length) {
+        const current = source[index] ?? "";
+        if (current === "\\") {
+          index += 2;
+          continue;
+        }
+        if (current === "[") {
+          inClass = true;
+        } else if (current === "]") {
+          inClass = false;
+        } else if (current === "/" && !inClass) {
+          index += 1;
+          break;
+        } else if (current === "\n" || current === "\r") {
+          break;
+        }
+        index += 1;
+      }
+      while (index < source.length && /[a-z]/i.test(source[index] ?? "")) {
+        index += 1;
+      }
+      tokens.push({ type: "literal", value: source.slice(start, index) });
+      continue;
+    }
+    if (char === '"' || char === "'") {
       const quote = char;
       index += 1;
       let value = "";
@@ -68,6 +198,12 @@ function tokenizeSource(source: string): SourceToken[] {
       tokens.push({ type: "string", value });
       continue;
     }
+    if (char === "`") {
+      const template = readTemplate(source, index);
+      tokens.push(...template.tokens);
+      index = template.index;
+      continue;
+    }
     if (/[A-Za-z_$]/.test(char)) {
       let end = index + 1;
       while (end < source.length && /[A-Za-z0-9_$]/.test(source[end] ?? "")) {
@@ -81,7 +217,11 @@ function tokenizeSource(source: string): SourceToken[] {
     index += 1;
   }
 
-  return tokens;
+  return { tokens, index };
+}
+
+function tokenizeSource(source: string): SourceToken[] {
+  return readTokens(source, 0, false).tokens;
 }
 
 export function importSpecifiers(source: string): string[] {
