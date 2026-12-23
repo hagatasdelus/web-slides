@@ -209,7 +209,7 @@ body {
 .slide-body img {
   flex: none;
   align-self: center;
-  max-width: 100cqi;
+  max-width: 100%;
   max-height: 55cqh;
   object-fit: contain;
   border-radius: 0.4em;
@@ -219,6 +219,7 @@ body {
 .slide-body img[src$=".svg" i] {
   width: auto;
   height: 55cqh;
+  object-position: bottom;
 }
 
 .slide-body figure {
@@ -245,6 +246,7 @@ body {
   max-width: 100%;
   text-align: left;
   vertical-align: top;
+  overflow-wrap: anywhere;
 }
 
 .slide-body .embed-x {
@@ -1036,6 +1038,19 @@ html[data-vertical="true"] .slide-body {
 html[data-vertical="true"] .slide-aside img {
   max-height: none;
   max-width: 100%;
+}
+
+html[data-vertical="true"] .slide-body img {
+  max-height: none;
+}
+
+html[data-vertical="true"] .slide-body img[src$=".svg" i] {
+  height: auto;
+}
+
+html[data-vertical="true"] .slide-body figure img[src$=".svg" i] {
+  width: 100cqi;
+  max-height: none;
 }
 
 html[data-vertical="true"] .slide.right .slide-aside img {

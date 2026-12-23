@@ -4,6 +4,7 @@ const CAPTIONS = {
   none: undefined,
   short: "短い",
   long: "とても長いキャプションとても長いキャプションとても長いキャプションとても長いキャプション",
+  unbroken: `https://example.com/${"a".repeat(120)}`,
 };
 const LAYOUTS = ["default", "center", "right", "wide"];
 
@@ -18,10 +19,12 @@ type Measurement = {
   captionLeft: number | null;
   captionRight: number | null;
   captionLineCenter: number | null;
+  captionLineLeft: number | null;
+  captionLineRight: number | null;
   captionTextAlign: string | null;
   captionLineTextAlign: string | null;
-  bodyLeft: number;
-  bodyRight: number;
+  columnLeft: number;
+  columnRight: number;
 };
 
 const measure = (page: import("@playwright/test").Page) =>
@@ -86,6 +89,8 @@ const measure = (page: import("@playwright/test").Page) =>
 
           const rect = img.getBoundingClientRect();
           const bodyRect = body.getBoundingClientRect();
+          const column = layout === "right" ? body.querySelector(".slide-aside") : body;
+          const columnRect = column?.getBoundingClientRect() ?? bodyRect;
           const figcaption = body.querySelector("figcaption");
           const captionRect = figcaption?.getBoundingClientRect();
           const captionLine = figcaption?.querySelector("span");
@@ -103,10 +108,12 @@ const measure = (page: import("@playwright/test").Page) =>
             captionLineCenter: captionLineRect
               ? captionLineRect.left + captionLineRect.width / 2
               : null,
+            captionLineLeft: captionLineRect ? captionLineRect.left : null,
+            captionLineRight: captionLineRect ? captionLineRect.right : null,
             captionTextAlign: figcaption ? getComputedStyle(figcaption).textAlign : null,
             captionLineTextAlign: captionLine ? getComputedStyle(captionLine).textAlign : null,
-            bodyLeft: bodyRect.left,
-            bodyRight: bodyRect.right,
+            columnLeft: columnRect.left,
+            columnRight: columnRect.right,
           };
         }
       }
@@ -145,7 +152,7 @@ test("centers the caption below the image in every layout", async ({ page }) => 
 
   const measured = await measure(page);
   for (const layout of LAYOUTS) {
-    for (const caption of ["short", "long"]) {
+    for (const caption of ["short", "long", "unbroken"]) {
       const current = measured[layout]?.[caption];
       expect(current?.captionCenter).not.toBeNull();
       expect(current?.captionCenter).toBeCloseTo(current?.imageCenter ?? 0, 0);
@@ -153,8 +160,10 @@ test("centers the caption below the image in every layout", async ({ page }) => 
       expect(current?.captionTop).toBeGreaterThanOrEqual(current?.imageBottom ?? 0);
       expect(current?.captionTextAlign).toBe("center");
       expect(current?.captionLineTextAlign).toBe("left");
-      expect(current?.captionLeft).toBeGreaterThanOrEqual((current?.bodyLeft ?? 0) - 1);
-      expect(current?.captionRight).toBeLessThanOrEqual((current?.bodyRight ?? 0) + 1);
+      expect(current?.captionLeft).toBeGreaterThanOrEqual((current?.columnLeft ?? 0) - 1);
+      expect(current?.captionRight).toBeLessThanOrEqual((current?.columnRight ?? 0) + 1);
+      expect(current?.captionLineLeft).toBeGreaterThanOrEqual((current?.columnLeft ?? 0) - 1);
+      expect(current?.captionLineRight).toBeLessThanOrEqual((current?.columnRight ?? 0) + 1);
     }
   }
 });
@@ -164,10 +173,82 @@ test("caps the caption width at 1.1 times the image width in every layout", asyn
 
   const measured = await measure(page);
   for (const layout of LAYOUTS) {
-    for (const caption of ["short", "long"]) {
+    for (const caption of ["short", "long", "unbroken"]) {
       const current = measured[layout]?.[caption];
       expect(current?.captionWidth).not.toBeNull();
       expect(current?.captionWidth).toBeLessThanOrEqual((current?.width ?? 0) * 1.1 + 1);
     }
   }
+});
+
+test("keeps vertical SVG figures at their intrinsic aspect ratio", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/demo/2/");
+  await expect(page.locator('html[data-client="ready"]')).toBeAttached();
+  await page.evaluate(() => document.fonts.ready);
+
+  const ratio = await page.evaluate(async () => {
+    const body = document.querySelector(".slide.active .slide-body");
+    if (body === null) {
+      throw new Error("the active slide body is missing");
+    }
+    body.innerHTML = "";
+    const figure = document.createElement("figure");
+    const img = document.createElement("img");
+    img.src = "/images/sample.svg";
+    img.alt = "";
+    const figcaption = document.createElement("figcaption");
+    const captionLine = document.createElement("span");
+    captionLine.textContent = "キャプション";
+    figcaption.append(captionLine);
+    figure.append(img, figcaption);
+    body.append(figure);
+    if (!img.complete) {
+      await new Promise((resolve, reject) => {
+        img.addEventListener("load", resolve, { once: true });
+        img.addEventListener("error", reject, { once: true });
+      });
+    }
+    await img.decode();
+    const rect = img.getBoundingClientRect();
+    return rect.width / rect.height;
+  });
+
+  expect(ratio).toBeCloseTo(480 / 300, 1);
+});
+
+test("keeps nested images within their parent width", async ({ page }) => {
+  await openDemo(page);
+
+  const fits = await page.evaluate(async () => {
+    const body = document.querySelector(".slide.active .slide-body");
+    if (body === null) {
+      throw new Error("the active slide body is missing");
+    }
+    body.innerHTML = "";
+    const blockquote = document.createElement("blockquote");
+    const img = document.createElement("img");
+    img.src = "/images/sample.svg";
+    img.alt = "";
+    img.style.width = "2000px";
+    blockquote.append(img);
+    body.append(blockquote);
+    if (!img.complete) {
+      await new Promise((resolve, reject) => {
+        img.addEventListener("load", resolve, { once: true });
+        img.addEventListener("error", reject, { once: true });
+      });
+    }
+    await img.decode();
+    const style = getComputedStyle(blockquote);
+    const available =
+      blockquote.getBoundingClientRect().width -
+      Number.parseFloat(style.paddingLeft) -
+      Number.parseFloat(style.paddingRight) -
+      Number.parseFloat(style.borderLeftWidth) -
+      Number.parseFloat(style.borderRightWidth);
+    return img.getBoundingClientRect().width <= available + 1;
+  });
+
+  expect(fits).toBe(true);
 });
