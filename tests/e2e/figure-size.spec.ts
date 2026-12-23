@@ -199,40 +199,46 @@ test("keeps vertical images at their intrinsic aspect ratio in default and wide 
     canvas.width = 480;
     canvas.height = 300;
     canvas.getContext("2d")?.fillRect(0, 0, 480, 300);
-    const src = canvas.toDataURL();
-    const results: { ratio: number; maxHeight: string }[] = [];
+    const sources = [
+      ["svg", "/images/sample.svg"],
+      ["raster", canvas.toDataURL()],
+    ] as const;
+    const results: { label: string; ratio: number; maxHeight: string }[] = [];
     for (const className of ["slide active", "slide active wide"]) {
-      slide.className = className;
-      body.innerHTML = "";
-      const figure = document.createElement("figure");
-      const img = document.createElement("img");
-      img.src = src;
-      img.alt = "";
-      const figcaption = document.createElement("figcaption");
-      const captionLine = document.createElement("span");
-      captionLine.textContent = "キャプション";
-      figcaption.append(captionLine);
-      figure.append(img, figcaption);
-      body.append(figure);
-      if (!img.complete) {
-        await new Promise((resolve, reject) => {
-          img.addEventListener("load", resolve, { once: true });
-          img.addEventListener("error", reject, { once: true });
+      for (const [sourceName, src] of sources) {
+        slide.className = className;
+        body.innerHTML = "";
+        const figure = document.createElement("figure");
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = "";
+        const figcaption = document.createElement("figcaption");
+        const captionLine = document.createElement("span");
+        captionLine.textContent = "キャプション";
+        figcaption.append(captionLine);
+        figure.append(img, figcaption);
+        body.append(figure);
+        if (!img.complete) {
+          await new Promise((resolve, reject) => {
+            img.addEventListener("load", resolve, { once: true });
+            img.addEventListener("error", reject, { once: true });
+          });
+        }
+        await img.decode();
+        const rect = img.getBoundingClientRect();
+        results.push({
+          label: `${className} ${sourceName}`,
+          ratio: rect.width / rect.height,
+          maxHeight: getComputedStyle(img).maxHeight,
         });
       }
-      await img.decode();
-      const rect = img.getBoundingClientRect();
-      results.push({
-        ratio: rect.width / rect.height,
-        maxHeight: getComputedStyle(img).maxHeight,
-      });
     }
     return results;
   });
 
   for (const figure of figures) {
-    expect(figure.ratio).toBeCloseTo(480 / 300, 1);
-    expect(figure.maxHeight).toBe("none");
+    expect(figure.ratio, figure.label).toBeCloseTo(480 / 300, 1);
+    expect(figure.maxHeight, figure.label).toBe("none");
   }
 });
 
