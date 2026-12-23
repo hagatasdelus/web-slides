@@ -216,9 +216,9 @@ export function createDot(host: HTMLElement): Dot {
             if (entry.target !== host) {
               continue;
             }
-            const size = entry.borderBoxSize[0];
-            width = size === undefined ? entry.contentRect.width : size.inlineSize;
-            height = size === undefined ? entry.contentRect.height : size.blockSize;
+            const size = entry.borderBoxSize?.[0];
+            width = size?.inlineSize ?? entry.contentRect.width;
+            height = size?.blockSize ?? entry.contentRect.height;
             if (current !== undefined) {
               place(current);
             }
