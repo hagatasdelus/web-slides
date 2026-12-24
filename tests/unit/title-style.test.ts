@@ -95,22 +95,30 @@ describe("title slide typography", () => {
     );
   });
 
-  test("clamps title text in the light table with cqi overrides", () => {
+  test("clamps title text in the light table with the same cqi overrides as the notes preview", () => {
     expect(bodyFor(".light-table-frame .slide.title .title-heading")).toContain(
-      "font-size: calc(clamp(0.5rem, var(--title-heading-fluid), 1.25rem) * var(--slide-size, 1));",
+      "font-size: calc(clamp(0.75rem, var(--title-heading-fluid), 1.87rem) * var(--slide-size, 1));",
     );
     expect(bodyFor(".light-table-frame .slide.title .title-description")).toContain(
-      "font-size: calc(clamp(0.25rem, var(--title-description-fluid), 0.62rem) * var(--slide-size, 1));",
+      "font-size: calc(clamp(0.38rem, var(--title-description-fluid), 0.94rem) * var(--slide-size, 1));",
     );
     expect(bodyFor(".light-table-frame .slide.title .title-author")).toContain(
-      "font-size: calc(clamp(0.25rem, var(--title-description-fluid), 0.62rem) * var(--slide-size, 1));",
+      "font-size: calc(clamp(0.38rem, var(--title-description-fluid), 0.94rem) * var(--slide-size, 1));",
     );
     expect(bodyFor(".light-table-frame .slide.title .title-meta")).toContain(
       "font-size: calc(clamp(0.25rem, var(--title-meta-fluid), 0.62rem) * var(--slide-size, 1));",
     );
     expect(bodyFor(".light-table-frame .slide-body")).toContain(
-      "font-size: calc(clamp(0.18rem, var(--slide-body-fluid), 0.45rem) * var(--slide-size, 1));",
+      "font-size: calc(clamp(0.25rem, var(--slide-body-fluid), 0.62rem) * var(--slide-size, 1));",
     );
+  });
+
+  test("matches the light table thumbnail padding and alignment to the notes preview", () => {
+    expect(bodyFor(".light-table-frame .slide")).toContain("text-align: start;");
+    expect(bodyFor(".light-table-frame .slide")).toContain("padding: 6cqh 8cqi 11cqh;");
+    expect(bodyFor(".light-table-frame .slide.title")).toContain("padding-inline: 8.9cqi;");
+    expect(bodyFor(".light-table-frame .slide.title")).toContain("padding-bottom: 9cqh;");
+    expect(bodyFor(".slide.center .slide-body")).toContain("text-align: center;");
   });
 
   test("uses the display font for slide headings", () => {
