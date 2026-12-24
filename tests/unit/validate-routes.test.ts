@@ -66,6 +66,13 @@ describe("validateRouteSources", () => {
 
     expect(() => validateRouteSources({ "app/routes/demo.mdx": source })).not.toThrow();
   });
+
+  test("accepts a YouTube iframe embed as the right column", () => {
+    const source =
+      '---\ntitle: デモ\nslide: true\n---\n\n::right::\n\n# 左に文章\n\n<iframe\n  width="560"\n  height="315"\n  src="https://www.youtube.com/embed/0WMQPU_L5C8"\n  title="YouTube video player"\n  allowfullscreen\n></iframe>\n';
+
+    expect(() => validateRouteSources({ "app/routes/demo.mdx": source })).not.toThrow();
+  });
 });
 
 describe("routes that are not slide decks", () => {

@@ -2,15 +2,22 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import type { Root } from "mdast";
+import type { MdxJsxFlowElement } from "mdast-util-mdx-jsx";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
+import { visit } from "unist-util-visit";
+
+import { isEmbedNode } from "../app/lib/figure.ts";
+import { parseDeck } from "../app/lib/parse-deck.ts";
 
 export type YouTubeEmbedCheckReport = {
   errors: string[];
 };
 
 const SAMPLE = `<iframe width="560" height="315" src="https://www.youtube.com/embed/0WMQPU_L5C8" title="YouTube video player"></iframe>`;
+const RIGHT_DECK = `---\ntitle: test\nslide: true\n---\n\n::right::\n\n## 見出し\n\n${SAMPLE}\n`;
 
 const normalize = (selector: string) => selector.replace(/\s+/g, " ").trim();
 const stripCssComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -79,17 +86,13 @@ const cssBodyFor = (css: string, selector: string) =>
     .map(([, , body]) => body ?? "")
     .join("\n");
 
-type Attribute = { type: string; name?: string; value?: unknown };
-type Node = { type: string; name?: string | null; attributes?: Attribute[]; children?: Node[] };
-
-const findIframes = (node: Node): Node[] => {
-  const found: Node[] = [];
-  if (node.type === "mdxJsxFlowElement" && node.name === "iframe") {
-    found.push(node);
-  }
-  for (const child of node.children ?? []) {
-    found.push(...findIframes(child));
-  }
+const findIframes = (tree: Root): MdxJsxFlowElement[] => {
+  const found: MdxJsxFlowElement[] = [];
+  visit(tree, "mdxJsxFlowElement", (node) => {
+    if (node.name === "iframe") {
+      found.push(node);
+    }
+  });
   return found;
 };
 
@@ -129,24 +132,44 @@ export async function checkYouTubeEmbed(root: string): Promise<YouTubeEmbedCheck
     .use(remarkParse)
     .use(remarkMdx)
     .use(remarkYouTube as never);
-  const parsed = processor.runSync(processor.parse(slideSample)) as Node;
+  const parsed = processor.runSync(processor.parse(slideSample)) as Root;
   const iframe = findIframes(parsed)[0];
   if (iframe === undefined) {
     errors.push("remarkYouTube: the sample iframe disappeared");
     return { errors };
   }
 
-  const attributes = iframe.attributes ?? [];
-  if (attributes.some((attribute) => attribute.name === "width" || attribute.name === "height")) {
+  const attributes = iframe.attributes;
+  if (
+    attributes.some(
+      (attribute) =>
+        "name" in attribute && (attribute.name === "width" || attribute.name === "height"),
+    )
+  ) {
     errors.push("remarkYouTube: the sample iframe still has fixed width or height");
   }
-  const loading = attributes.find((attribute) => attribute.name === "loading")?.value;
+  const loading = attributes.find(
+    (attribute) => "name" in attribute && attribute.name === "loading",
+  )?.value;
   if (loading !== "lazy") {
     errors.push("remarkYouTube: the sample iframe is not loaded lazily");
   }
-  const marker = attributes.find((attribute) => attribute.name === "data-youtube-embed")?.value;
+  const marker = attributes.find(
+    (attribute) => "name" in attribute && attribute.name === "data-youtube-embed",
+  )?.value;
   if (marker !== "true") {
     errors.push("remarkYouTube: the sample iframe is not marked for responsive sizing");
+  }
+
+  if (!isEmbedNode(iframe)) {
+    errors.push("app/lib/figure.ts: isEmbedNode does not recognize a raw iframe embed");
+  }
+  try {
+    parseDeck(RIGHT_DECK);
+  } catch (error) {
+    errors.push(
+      `app/lib/parse-deck.ts: ::right:: rejected a YouTube iframe: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 
   return { errors };
@@ -163,7 +186,9 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  console.log("check-youtube-embed ok: responsive iframe css and lazy YouTube embeds");
+  console.log(
+    "check-youtube-embed ok: responsive iframe css, lazy YouTube embeds and ::right:: validation",
+  );
 }
 
 const entryPoint = process.argv[1] ? resolve(process.argv[1]) : "";

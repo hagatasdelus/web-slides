@@ -68,6 +68,18 @@ describe("right layout", () => {
     expect(names(main as Node)).not.toContain("XPost");
   });
 
+  test("puts a raw iframe embed in the aside", () => {
+    const tree = treeOf(
+      '::right::\n\n# 左に文章\n\n<iframe\n  width="560"\n  height="315"\n  src="https://www.youtube.com/embed/0WMQPU_L5C8"\n  title="YouTube video player"\n  allowfullscreen\n></iframe>\n',
+    );
+    const aside = find(tree, byClass(ASIDE_CLASS));
+    const main = find(tree, byClass(MAIN_CLASS));
+
+    expect(aside).toBeDefined();
+    expect(names(aside as Node)).toContain("iframe");
+    expect(names(main as Node)).not.toContain("iframe");
+  });
+
   test("still puts the first image in the aside", () => {
     const tree = treeOf("::right::\n\n# 左に文章\n\n![図](/images/sample.svg)\n");
     const aside = find(tree, byClass(ASIDE_CLASS));
