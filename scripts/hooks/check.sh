@@ -44,4 +44,6 @@ cd "$ROOT" && bun scripts/check-leaks.ts || exit 1
 
 cd "$ROOT" && bun scripts/check-latex-math.ts || exit 1
 
+cd "$ROOT" && bun scripts/check-youtube-embed.ts || exit 1
+
 echo "checks ok"

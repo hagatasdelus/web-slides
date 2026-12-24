@@ -7,11 +7,12 @@
   "scripts": {
     "build": "rm -rf dist && vp build --mode client && vp build && bun scripts/check-latex-math.ts --dist",
     "build:static": "rm -rf dist && vp build --mode client && vp build --mode static && bun scripts/prerender.ts && bun scripts/check-latex-math.ts --dist",
-    "check": "vp run lint && vp run format:check && vp run typecheck && vp run test && vp run check:size && vp run check:leaks && vp run check:latex-math",
+    "check": "vp run lint && vp run format:check && vp run typecheck && vp run test && vp run check:size && vp run check:leaks && vp run check:latex-math && vp run check:youtube-embed",
     "check:content": "bun scripts/check-content.ts",
     "check:latex-math": "bun scripts/check-latex-math.ts",
     "check:leaks": "bun scripts/check-leaks.ts",
     "check:size": "bun scripts/check-public-size.ts",
+    "check:youtube-embed": "bun scripts/check-youtube-embed.ts",
     "dev": "vp dev --host 127.0.0.1",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
