@@ -142,6 +142,26 @@ test("keeps light table and notes thumbnails inside their frames in portrait", a
 
   await page.keyboard.press("o");
   await expect(page.locator(".light-table")).toBeVisible();
+  await expect(page.locator(".light-table-cell")).toHaveCount(8);
+  const images = page.locator(".light-table-cell img");
+  expect(await images.count()).toBeGreaterThan(0);
+  await images.evaluateAll(async (elements) => {
+    await Promise.all(
+      elements.map(async (element) => {
+        if (!(element instanceof HTMLImageElement)) {
+          return;
+        }
+        if (!element.complete) {
+          await new Promise<void>((resolve) => {
+            element.addEventListener("load", () => resolve(), { once: true });
+            element.addEventListener("error", () => resolve(), { once: true });
+          });
+        }
+        await element.decode().catch(() => undefined);
+      }),
+    );
+  });
+
   const clipped = await page.locator(".light-table-cell").evaluateAll((cells) =>
     cells.flatMap((cell) => {
       const frame = cell.querySelector(".light-table-frame")!.getBoundingClientRect();
