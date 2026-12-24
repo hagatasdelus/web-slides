@@ -9,9 +9,6 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { visit } from "unist-util-visit";
 
-import { isEmbedNode } from "../app/lib/figure.ts";
-import { parseDeck } from "../app/lib/parse-deck.ts";
-
 export type YouTubeEmbedCheckReport = {
   errors: string[];
 };
@@ -161,11 +158,21 @@ export async function checkYouTubeEmbed(root: string): Promise<YouTubeEmbedCheck
     errors.push("remarkYouTube: the sample iframe is not marked for responsive sizing");
   }
 
+  const { isEmbedNode } = (await import(pathToFileURL(join(root, "app/lib/figure.ts")).href)) as {
+    isEmbedNode: (node: MdxJsxFlowElement) => boolean;
+  };
+  const { parseDeck } = (await import(pathToFileURL(join(root, "app/lib/parse-deck.ts")).href)) as {
+    parseDeck: (source: string) => { pages: { marker: { layout: string } }[] };
+  };
+
   if (!isEmbedNode(iframe)) {
     errors.push("app/lib/figure.ts: isEmbedNode does not recognize a raw iframe embed");
   }
   try {
-    parseDeck(RIGHT_DECK);
+    const parsedDeck = parseDeck(RIGHT_DECK);
+    if (parsedDeck.pages[0]?.marker.layout !== "right") {
+      errors.push("app/lib/parse-deck.ts: ::right:: marker was not parsed");
+    }
   } catch (error) {
     errors.push(
       `app/lib/parse-deck.ts: ::right:: rejected a YouTube iframe: ${error instanceof Error ? error.message : String(error)}`,
