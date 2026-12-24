@@ -1039,7 +1039,7 @@ html[data-vertical="true"] .deck {
   gap: 0.5rem;
 }
 
-html[data-vertical="true"] .slide {
+html[data-vertical="true"] .deck .slide {
   position: relative;
   inset: auto;
   display: flex;
@@ -1049,67 +1049,64 @@ html[data-vertical="true"] .slide {
   opacity: 1;
 }
 
-html[data-vertical="true"] .light-table-frame .slide,
-html[data-vertical="true"] .notes-preview .slide {
-  position: absolute;
-  inset: 0;
-  min-height: 0;
-}
-
-html[data-vertical="true"] .slide-body {
+html[data-vertical="true"] .deck .slide-body {
   max-height: none;
   min-width: 0;
   overflow: visible;
 }
 
-html[data-vertical="true"] .slide-aside img {
+html[data-vertical="true"] .deck .slide-aside img {
   max-height: none;
   max-width: 100%;
 }
 
-html[data-vertical="true"] .slide-body img,
-html[data-vertical="true"] .slide.wide .slide-body img {
+html[data-vertical="true"] .deck .slide-body img,
+html[data-vertical="true"] .deck .slide.wide .slide-body img {
   max-height: none;
 }
 
-html[data-vertical="true"] .slide-body img:is([src*=".svg" i], [src^="data:image/svg" i]) {
+html[data-vertical="true"] .deck .slide-body img:is([src*=".svg" i], [src^="data:image/svg" i]) {
   height: auto;
 }
 
-html[data-vertical="true"] .slide-body figure img:is([src*=".svg" i], [src^="data:image/svg" i]) {
+html[data-vertical="true"]
+  .deck
+  .slide-body
+  figure
+  img:is([src*=".svg" i], [src^="data:image/svg" i]) {
   width: 100cqi;
   max-height: none;
 }
 
-html[data-vertical="true"] .slide.right .slide-aside img {
+html[data-vertical="true"] .deck .slide.right .slide-aside img {
   width: 100cqi;
   max-width: 100cqi;
   height: auto;
   max-height: none;
 }
 
-html[data-vertical="true"] .code-block pre {
+html[data-vertical="true"] .deck .code-block pre {
   max-height: none;
 }
 
-html[data-vertical="true"] .slide.right .slide-body,
-html[data-vertical="true"] .slide.right .slide-main {
+html[data-vertical="true"] .deck .slide.right .slide-body,
+html[data-vertical="true"] .deck .slide.right .slide-main {
   display: block;
 }
 
-html[data-vertical="true"] .slide.right .slide-aside {
+html[data-vertical="true"] .deck .slide.right .slide-aside {
   margin-top: 0.7em;
 }
 
-html[data-vertical="true"] .slide.title .slide-body {
+html[data-vertical="true"] .deck .slide.title .slide-body {
   height: auto;
 }
 
-html[data-vertical="true"] .slide.title .title-heading {
+html[data-vertical="true"] .deck .slide.title .title-heading {
   margin-top: 0;
 }
 
-html[data-vertical="true"] .slide.title .title-meta {
+html[data-vertical="true"] .deck .slide.title .title-meta {
   margin-top: 1em;
 }
 

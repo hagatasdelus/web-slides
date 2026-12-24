@@ -121,13 +121,10 @@ describe("title slide typography", () => {
     expect(bodyFor(".slide.center .slide-body")).toContain("text-align: center;");
   });
 
-  test("keeps light table thumbnails inside their frames in portrait", () => {
-    expect(bodyFor('html[data-vertical="true"] .light-table-frame .slide')).toContain(
-      "position: absolute;",
-    );
-    expect(bodyFor('html[data-vertical="true"] .light-table-frame .slide')).toContain(
-      "min-height: 0;",
-    );
+  test("scopes portrait slide rules to the main presentation", () => {
+    expect(bodyFor('html[data-vertical="true"] .deck .slide')).toContain("min-height: 56.25vw;");
+    expect(bodyFor('html[data-vertical="true"] .slide')).toBe("");
+    expect(bodyFor('html[data-vertical="true"] .light-table-frame .slide')).toBe("");
   });
 
   test("uses the display font for slide headings", () => {

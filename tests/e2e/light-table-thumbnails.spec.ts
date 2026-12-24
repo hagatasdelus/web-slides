@@ -142,18 +142,30 @@ test("keeps light table and notes thumbnails inside their frames in portrait", a
 
   await page.keyboard.press("o");
   await expect(page.locator(".light-table")).toBeVisible();
-  for (const pageNumber of [1, 2]) {
-    const frame = await page
-      .locator(`.light-table-cell[data-page="${pageNumber}"] .light-table-frame`)
-      .boundingBox();
-    const slide = await page
-      .locator(`.light-table-cell[data-page="${pageNumber}"] .slide`)
-      .boundingBox();
-    expect(frame).not.toBeNull();
-    expect(slide).not.toBeNull();
-    expect(slide!.y).toBeGreaterThanOrEqual(frame!.y - 1);
-    expect(slide!.y + slide!.height).toBeLessThanOrEqual(frame!.y + frame!.height + 1);
-  }
+  const clipped = await page.locator(".light-table-cell").evaluateAll((cells) =>
+    cells.flatMap((cell) => {
+      const frame = cell.querySelector(".light-table-frame")!.getBoundingClientRect();
+      const elements = cell.querySelectorAll(".slide, .slide img, .slide figure");
+      return [...elements].flatMap((element) => {
+        const rect = element.getBoundingClientRect();
+        const overflows =
+          rect.top < frame.top - 1 ||
+          rect.bottom > frame.bottom + 1 ||
+          rect.left < frame.left - 1 ||
+          rect.right > frame.right + 1;
+        return overflows
+          ? [
+              {
+                page: cell.getAttribute("data-page"),
+                element: element.tagName,
+                bottom: Math.round(rect.bottom - frame.bottom),
+              },
+            ]
+          : [];
+      });
+    }),
+  );
+  expect(clipped).toEqual([]);
   await page.keyboard.press("Escape");
 
   await page.goto("/demo/notes/2/");
