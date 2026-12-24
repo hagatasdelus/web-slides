@@ -13,6 +13,9 @@ export type YouTubeEmbedCheckReport = {
 const SAMPLE = `<iframe width="560" height="315" src="https://www.youtube.com/embed/0WMQPU_L5C8" title="YouTube video player"></iframe>`;
 
 const normalize = (selector: string) => selector.replace(/\s+/g, " ").trim();
+const stripCssComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+const YOUTUBE_IFRAME_SELECTOR =
+  '.slide-body iframe[src*="youtube.com/embed/"], .slide-body iframe[src*="youtube-nocookie.com/embed/"]';
 
 const cssBodyFor = (css: string, selector: string) =>
   [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
@@ -36,8 +39,8 @@ const findIframes = (node: Node): Node[] => {
 
 export async function checkYouTubeEmbed(root: string): Promise<YouTubeEmbedCheckReport> {
   const errors: string[] = [];
-  const css = readFileSync(join(root, "app/slide.css"), "utf8");
-  const iframeCss = cssBodyFor(css, ".slide-body iframe");
+  const css = stripCssComments(readFileSync(join(root, "app/slide.css"), "utf8"));
+  const iframeCss = cssBodyFor(css, YOUTUBE_IFRAME_SELECTOR);
 
   for (const declaration of [
     "width: 100%;",
@@ -46,12 +49,12 @@ export async function checkYouTubeEmbed(root: string): Promise<YouTubeEmbedCheck
     "border: 0;",
   ]) {
     if (!iframeCss.includes(declaration)) {
-      errors.push(`app/slide.css: .slide-body iframe is missing ${declaration}`);
+      errors.push(`app/slide.css: ${YOUTUBE_IFRAME_SELECTOR} is missing ${declaration}`);
     }
   }
 
   const viteConfig = readFileSync(join(root, "vite.config.ts"), "utf8");
-  if (!viteConfig.includes("remarkYouTube")) {
+  if (!/remarkPlugins\s*:\s*\[[\s\S]*?\bremarkYouTube\b[\s\S]*?\]/.test(viteConfig)) {
     errors.push("vite.config.ts: the MDX pipeline does not register remarkYouTube");
   }
 

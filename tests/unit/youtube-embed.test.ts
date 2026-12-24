@@ -57,4 +57,36 @@ describe("YouTube embeds in a slide", () => {
     expect(iframe).toContain('height="150"');
     expect(iframe).not.toContain('loading="lazy"');
   });
+
+  test("accepts protocol-relative YouTube sources", () => {
+    const iframe = iframeOf(page(4));
+
+    expect(iframe).toContain('src="//www.youtube.com/embed/0WMQPU_L5C8"');
+    expect(iframe).not.toMatch(/\swidth=/);
+    expect(iframe).not.toMatch(/\sheight=/);
+    expect(iframe).toContain('loading="lazy"');
+  });
+
+  test("accepts literal string expressions as the YouTube source", () => {
+    for (const [pageNumber, src] of [
+      [5, "https://www.youtube.com/embed/0WMQPU_L5C8"],
+      [6, "https://www.youtube.com/embed/vfOgcm3o594"],
+    ] as const) {
+      const iframe = iframeOf(page(pageNumber));
+
+      expect(iframe).toContain(`src="${src}"`);
+      expect(iframe).not.toMatch(/\swidth=/);
+      expect(iframe).not.toMatch(/\sheight=/);
+      expect(iframe).toContain('loading="lazy"');
+    }
+  });
+
+  test("does not touch an iframe whose src is overridden by a later spread", () => {
+    const iframe = iframeOf(page(7));
+
+    expect(iframe).toContain('src="https://example.com/embed/1"');
+    expect(iframe).toContain('width="560"');
+    expect(iframe).toContain('height="315"');
+    expect(iframe).not.toContain('loading="lazy"');
+  });
 });

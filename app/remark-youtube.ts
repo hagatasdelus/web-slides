@@ -1,5 +1,11 @@
 import type { Root } from "mdast";
-import type { MdxJsxAttribute, MdxJsxFlowElement, MdxJsxTextElement } from "mdast-util-mdx-jsx";
+import type {
+  MdxJsxAttribute,
+  MdxJsxAttributeValueExpression,
+  MdxJsxExpressionAttribute,
+  MdxJsxFlowElement,
+  MdxJsxTextElement,
+} from "mdast-util-mdx-jsx";
 import type { Plugin } from "unified";
 import { visit } from "unist-util-visit";
 
@@ -7,9 +13,10 @@ const YOUTUBE_HOST = /(?:^|\.)youtube(?:-nocookie)?\.com$/;
 const EMBED_PATH_PREFIX = "/embed/";
 
 export function isYouTubeEmbedUrl(value: string): boolean {
+  const candidate = value.startsWith("//") ? `https:${value}` : value;
   let url: URL;
   try {
-    url = new URL(value);
+    url = new URL(candidate);
   } catch {
     return false;
   }
@@ -21,14 +28,54 @@ export function isYouTubeEmbedUrl(value: string): boolean {
   );
 }
 
+type ExpressionNode = {
+  type?: string;
+  value?: unknown;
+  expressions?: unknown[];
+  quasis?: { value?: { cooked?: unknown } }[];
+};
+
+const staticString = (value: MdxJsxAttributeValueExpression): string | undefined => {
+  const statement = value.data?.estree?.body[0];
+  if (statement?.type !== "ExpressionStatement") {
+    return undefined;
+  }
+
+  const expression = statement.expression as ExpressionNode;
+  if (expression.type === "Literal" && typeof expression.value === "string") {
+    return expression.value;
+  }
+  if (
+    expression.type === "TemplateLiteral" &&
+    Array.isArray(expression.expressions) &&
+    expression.expressions.length === 0 &&
+    expression.quasis?.length === 1
+  ) {
+    const cooked = expression.quasis[0]?.value?.cooked;
+    return typeof cooked === "string" ? cooked : undefined;
+  }
+  return undefined;
+};
+
 const attributeValue = (
-  attributes: (MdxJsxAttribute | { type: string })[],
+  attributes: (MdxJsxAttribute | MdxJsxExpressionAttribute)[],
   name: string,
 ): string | undefined => {
-  for (const attribute of attributes) {
-    if (attribute.type === "mdxJsxAttribute" && "name" in attribute && attribute.name === name) {
-      return typeof attribute.value === "string" ? attribute.value : undefined;
+  for (let index = attributes.length - 1; index >= 0; index -= 1) {
+    const attribute = attributes[index];
+    if (attribute === undefined || attribute.type !== "mdxJsxAttribute") {
+      return undefined;
     }
+    if (attribute.name !== name) {
+      continue;
+    }
+    if (typeof attribute.value === "string") {
+      return attribute.value;
+    }
+    if (attribute.value?.type === "mdxJsxAttributeValueExpression") {
+      return staticString(attribute.value);
+    }
+    return undefined;
   }
   return undefined;
 };

@@ -238,7 +238,8 @@ body {
   object-position: bottom;
 }
 
-.slide-body iframe {
+.slide-body iframe[src*="youtube.com/embed/"],
+.slide-body iframe[src*="youtube-nocookie.com/embed/"] {
   display: block;
   flex: none;
   width: 100%;

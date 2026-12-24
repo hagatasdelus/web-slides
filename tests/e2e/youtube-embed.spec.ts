@@ -12,10 +12,13 @@ const YOUTUBE_IFRAME = `<iframe
   allowfullscreen
 ></iframe>`;
 
-const injectYoutubeIframe = (html: string) =>
+const OTHER_IFRAME =
+  '<iframe width="300" height="150" src="https://example.com/embed/1" title="Other"></iframe>';
+
+const injectYoutubeIframe = (html: string, extra = "") =>
   html.replace(
     /(<section[^>]*data-page="3"[^>]*><div class="slide-body"><h2>[^<]*<\/h2>)/,
-    `$1${YOUTUBE_IFRAME}`,
+    `$1${YOUTUBE_IFRAME}${extra}`,
   );
 
 const measure = async (page: import("@playwright/test").Page) =>
@@ -74,4 +77,25 @@ test("scales a YouTube embed with the slide at 1280x720 and 1920x1080", async ({
   expect(large?.width).toBeCloseTo((small?.width ?? 0) * (1920 / 1280), 1);
   expect(large?.height).toBeCloseTo((small?.height ?? 0) * (1080 / 720), 1);
   expect(errors).toEqual([]);
+});
+
+test("leaves a non-YouTube iframe at its own size", async ({ page }) => {
+  await page.route(/^https:\/\/www\.youtube(?:-nocookie)?\.com\//, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html>" }),
+  );
+  await page.route(/^https:\/\/example\.com\//, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html>" }),
+  );
+  await page.route("**/demo/3/", async (route) => {
+    const response = await route.fetch();
+    const body = injectYoutubeIframe(await response.text(), OTHER_IFRAME);
+    await route.fulfill({ response, body });
+  });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openPresenter(page, "/demo/3/");
+
+  const box = await page.locator('.slide.active iframe[src*="example.com"]').boundingBox();
+
+  expect(box?.width).toBeCloseTo(300, 1);
+  expect(box?.height).toBeCloseTo(150, 1);
 });

@@ -12,9 +12,12 @@ const bodyFor = (selector: string) =>
     .map(([, , body]) => body ?? "")
     .join("\n");
 
+const YOUTUBE_IFRAME =
+  '.slide-body iframe[src*="youtube.com/embed/"], .slide-body iframe[src*="youtube-nocookie.com/embed/"]';
+
 describe("responsive slide iframes", () => {
-  test("sizes a slide iframe to the available width at a 16:9 ratio", () => {
-    const body = bodyFor(".slide-body iframe");
+  test("sizes YouTube iframes to the available width at a 16:9 ratio", () => {
+    const body = bodyFor(YOUTUBE_IFRAME);
 
     expect(body).toContain("width: 100%;");
     expect(body).toContain("height: auto;");
@@ -22,7 +25,16 @@ describe("responsive slide iframes", () => {
     expect(body).toContain("border: 0;");
   });
 
+  test("does not resize iframes that are not YouTube embeds", () => {
+    expect(bodyFor(".slide-body iframe")).toBe("");
+  });
+
   test("does not override the fitted size of an X post embed", () => {
-    expect(css.indexOf(".slide-body iframe")).toBeLessThan(css.indexOf(".embed-x iframe"));
+    const embedX = css.indexOf(".embed-x iframe");
+
+    expect(css.lastIndexOf('.slide-body iframe[src*="youtube.com/embed/"]')).toBeLessThan(embedX);
+    expect(css.lastIndexOf('.slide-body iframe[src*="youtube-nocookie.com/embed/"]')).toBeLessThan(
+      embedX,
+    );
   });
 });
