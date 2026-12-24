@@ -786,25 +786,20 @@ html[data-theme="dark"] .code-highlight .shiki span {
   padding-bottom: 9cqh;
 }
 
-.notes-preview .slide.title .title-heading,
-.light-table-frame .slide.title .title-heading {
+.notes-preview .slide.title .title-heading {
   font-size: calc(clamp(0.75rem, var(--title-heading-fluid), 1.87rem) * var(--slide-size, 1));
 }
 
 .notes-preview .slide.title .title-description,
-.notes-preview .slide.title .title-author,
-.light-table-frame .slide.title .title-description,
-.light-table-frame .slide.title .title-author {
+.notes-preview .slide.title .title-author {
   font-size: calc(clamp(0.38rem, var(--title-description-fluid), 0.94rem) * var(--slide-size, 1));
 }
 
-.notes-preview .slide.title .title-meta,
-.light-table-frame .slide.title .title-meta {
+.notes-preview .slide.title .title-meta {
   font-size: calc(clamp(0.25rem, var(--title-meta-fluid), 0.62rem) * var(--slide-size, 1));
 }
 
-.notes-preview .slide-body,
-.light-table-frame .slide-body {
+.notes-preview .slide-body {
   font-size: calc(clamp(0.25rem, var(--slide-body-fluid), 0.62rem) * var(--slide-size, 1));
 }
 
@@ -949,6 +944,23 @@ html[data-theme="dark"] .code-highlight .shiki span {
   opacity: 1;
 }
 
+.light-table-frame .slide.title .title-heading {
+  font-size: calc(clamp(0.5rem, var(--title-heading-fluid), 1.87rem) * var(--slide-size, 1));
+}
+
+.light-table-frame .slide.title .title-description,
+.light-table-frame .slide.title .title-author {
+  font-size: calc(clamp(0.25rem, var(--title-description-fluid), 0.94rem) * var(--slide-size, 1));
+}
+
+.light-table-frame .slide.title .title-meta {
+  font-size: calc(clamp(0.15rem, var(--title-meta-fluid), 0.62rem) * var(--slide-size, 1));
+}
+
+.light-table-frame .slide-body {
+  font-size: calc(clamp(0.18rem, var(--slide-body-fluid), 0.62rem) * var(--slide-size, 1));
+}
+
 .notes-footer {
   grid-area: footer;
   display: flex;
@@ -1035,6 +1047,13 @@ html[data-vertical="true"] .slide {
   min-height: 56.25vw;
   container-type: inline-size;
   opacity: 1;
+}
+
+html[data-vertical="true"] .light-table-frame .slide,
+html[data-vertical="true"] .notes-preview .slide {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
 }
 
 html[data-vertical="true"] .slide-body {

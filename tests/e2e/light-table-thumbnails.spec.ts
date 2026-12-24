@@ -86,3 +86,88 @@ test("keeps the centered slide body centered inside the light table", async ({ p
   expect(left.bodyTextAlign).toBe("start");
   expect(left.headingTextAlign).toBe("start");
 });
+
+const fontRatiosOf = (page: import("@playwright/test").Page, selector: string) =>
+  page.evaluate((selector) => {
+    const slide = document.querySelector<HTMLElement>(selector);
+    if (slide === null) {
+      throw new Error(`missing slide: ${selector}`);
+    }
+    const width = slide.getBoundingClientRect().width;
+    const ratios: Record<string, number> = {};
+    const targets: [string, string][] = [
+      ["body", ".slide-body"],
+      ["heading", ".slide-body h1, .slide-body h2"],
+      ["titleHeading", ".title-heading"],
+      ["description", ".title-description"],
+      ["author", ".title-author"],
+      ["meta", ".title-meta"],
+    ];
+    for (const [name, childSelector] of targets) {
+      const child = slide.querySelector<HTMLElement>(childSelector);
+      if (child === null) {
+        continue;
+      }
+      ratios[name] = Number((parseFloat(getComputedStyle(child).fontSize) / width).toFixed(4));
+    }
+    return ratios;
+  }, selector);
+
+test("keeps every text ratio proportional to the slide at 1920x1080", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  for (const pageNumber of [1, 2]) {
+    await page.goto(`/demo/${pageNumber}/`);
+    await expect(page.locator('[data-client="ready"]')).toBeAttached();
+    const actual = await fontRatiosOf(page, ".slide.active");
+
+    await page.keyboard.press("o");
+    await expect(page.locator(".light-table")).toBeVisible();
+    const light = await fontRatiosOf(page, `.light-table-cell[data-page="${pageNumber}"] .slide`);
+    await page.keyboard.press("Escape");
+
+    expect(Object.keys(light).sort()).toEqual(Object.keys(actual).sort());
+    for (const [name, ratio] of Object.entries(actual)) {
+      expect(Math.abs((light[name] ?? 0) - ratio), `page ${pageNumber}: ${name}`).toBeLessThan(
+        0.001,
+      );
+    }
+  }
+});
+
+test("keeps light table and notes thumbnails inside their frames in portrait", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/demo/2/");
+  await expect(page.locator('[data-client="ready"]')).toBeAttached();
+  await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
+
+  await page.keyboard.press("o");
+  await expect(page.locator(".light-table")).toBeVisible();
+  for (const pageNumber of [1, 2]) {
+    const frame = await page
+      .locator(`.light-table-cell[data-page="${pageNumber}"] .light-table-frame`)
+      .boundingBox();
+    const slide = await page
+      .locator(`.light-table-cell[data-page="${pageNumber}"] .slide`)
+      .boundingBox();
+    expect(frame).not.toBeNull();
+    expect(slide).not.toBeNull();
+    expect(slide!.y).toBeGreaterThanOrEqual(frame!.y - 1);
+    expect(slide!.y + slide!.height).toBeLessThanOrEqual(frame!.y + frame!.height + 1);
+  }
+  await page.keyboard.press("Escape");
+
+  await page.goto("/demo/notes/2/");
+  await expect(page.locator('[data-client="ready"]')).toBeAttached();
+  const preview = await page
+    .locator(".notes-group:not([hidden]) .notes-preview")
+    .first()
+    .boundingBox();
+  const notesSlide = await page
+    .locator(".notes-group:not([hidden]) .notes-preview .slide")
+    .first()
+    .boundingBox();
+  expect(preview).not.toBeNull();
+  expect(notesSlide).not.toBeNull();
+  expect(notesSlide!.y).toBeGreaterThanOrEqual(preview!.y - 1);
+  expect(notesSlide!.y + notesSlide!.height).toBeLessThanOrEqual(preview!.y + preview!.height + 1);
+});

@@ -95,21 +95,21 @@ describe("title slide typography", () => {
     );
   });
 
-  test("clamps title text in the light table with the same cqi overrides as the notes preview", () => {
+  test("clamps light table text with thumbnail-sized minimums", () => {
     expect(bodyFor(".light-table-frame .slide.title .title-heading")).toContain(
-      "font-size: calc(clamp(0.75rem, var(--title-heading-fluid), 1.87rem) * var(--slide-size, 1));",
+      "font-size: calc(clamp(0.5rem, var(--title-heading-fluid), 1.87rem) * var(--slide-size, 1));",
     );
     expect(bodyFor(".light-table-frame .slide.title .title-description")).toContain(
-      "font-size: calc(clamp(0.38rem, var(--title-description-fluid), 0.94rem) * var(--slide-size, 1));",
+      "font-size: calc(clamp(0.25rem, var(--title-description-fluid), 0.94rem) * var(--slide-size, 1));",
     );
     expect(bodyFor(".light-table-frame .slide.title .title-author")).toContain(
-      "font-size: calc(clamp(0.38rem, var(--title-description-fluid), 0.94rem) * var(--slide-size, 1));",
+      "font-size: calc(clamp(0.25rem, var(--title-description-fluid), 0.94rem) * var(--slide-size, 1));",
     );
     expect(bodyFor(".light-table-frame .slide.title .title-meta")).toContain(
-      "font-size: calc(clamp(0.25rem, var(--title-meta-fluid), 0.62rem) * var(--slide-size, 1));",
+      "font-size: calc(clamp(0.15rem, var(--title-meta-fluid), 0.62rem) * var(--slide-size, 1));",
     );
     expect(bodyFor(".light-table-frame .slide-body")).toContain(
-      "font-size: calc(clamp(0.25rem, var(--slide-body-fluid), 0.62rem) * var(--slide-size, 1));",
+      "font-size: calc(clamp(0.18rem, var(--slide-body-fluid), 0.62rem) * var(--slide-size, 1));",
     );
   });
 
@@ -119,6 +119,15 @@ describe("title slide typography", () => {
     expect(bodyFor(".light-table-frame .slide.title")).toContain("padding-inline: 8.9cqi;");
     expect(bodyFor(".light-table-frame .slide.title")).toContain("padding-bottom: 9cqh;");
     expect(bodyFor(".slide.center .slide-body")).toContain("text-align: center;");
+  });
+
+  test("keeps light table thumbnails inside their frames in portrait", () => {
+    expect(bodyFor('html[data-vertical="true"] .light-table-frame .slide')).toContain(
+      "position: absolute;",
+    );
+    expect(bodyFor('html[data-vertical="true"] .light-table-frame .slide')).toContain(
+      "min-height: 0;",
+    );
   });
 
   test("uses the display font for slide headings", () => {
