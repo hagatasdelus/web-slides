@@ -6,9 +6,28 @@ const css = readFileSync(new URL("../../app/slide.css", import.meta.url), "utf8"
 
 const normalize = (selector: string) => selector.replace(/\s+/g, " ").trim();
 
+const splitSelectors = (selectors: string) => {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < selectors.length; index += 1) {
+    const char = selectors[index];
+    if (char === "(") depth += 1;
+    if (char === ")") depth -= 1;
+    if (char === "," && depth === 0) {
+      parts.push(selectors.slice(start, index));
+      start = index + 1;
+    }
+  }
+  parts.push(selectors.slice(start));
+  return parts;
+};
+
 const bodyFor = (selector: string) =>
   [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .filter(([, selectors]) => normalize(selectors ?? "") === normalize(selector))
+    .filter(([, selectors]) =>
+      splitSelectors(selectors ?? "").some((part) => normalize(part) === normalize(selector)),
+    )
     .map(([, , body]) => body ?? "")
     .join("\n");
 
@@ -49,7 +68,10 @@ describe("wide layout", () => {
     expect(bodyFor(`.notes-preview ${IMAGE_ONLY}`)).toContain("padding: 4cqh 3cqi;");
   });
 
-  test("keeps the light table padding", () => {
-    expect(bodyFor(".light-table-frame .slide.wide")).toContain("padding: 0.55rem;");
+  test("keeps the notes preview and light table padding proportional to their frame", () => {
+    expect(bodyFor(".notes-preview .slide.wide")).toContain("padding-inline: 3cqi;");
+    expect(bodyFor(".light-table-frame .slide.wide")).toContain("padding-inline: 3cqi;");
+    expect(bodyFor(`.notes-preview ${IMAGE_ONLY}`)).toContain("padding: 4cqh 3cqi;");
+    expect(bodyFor(`.light-table-frame ${IMAGE_ONLY}`)).toContain("padding: 4cqh 3cqi;");
   });
 });
