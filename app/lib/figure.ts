@@ -11,7 +11,7 @@ export const isFigureNode = (node: RootContent): boolean =>
   (node.type === "mdxJsxFlowElement" && node.name === FIGURE_COMPONENT);
 
 export const isEmbedNode = (node: RootContent): boolean =>
-  node.type === "mdxJsxFlowElement" && node.name === X_POST_COMPONENT;
+  node.type === "mdxJsxFlowElement" && (node.name === X_POST_COMPONENT || node.name === "iframe");
 
 export const isAsideNode = (node: RootContent): boolean => isFigureNode(node) || isEmbedNode(node);
 
