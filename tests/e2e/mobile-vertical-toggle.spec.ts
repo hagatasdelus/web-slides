@@ -47,6 +47,19 @@ test.describe("on a phone in portrait", () => {
     await expect(page.locator(".vertical-toggle")).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("activates the toggle with Space without changing the page", async ({ page }) => {
+    await page.goto("/demo/2/");
+    await expect(page.locator('[data-client="ready"]')).toBeAttached();
+
+    const toggle = page.locator(".vertical-toggle");
+    await toggle.focus();
+    await page.keyboard.press("Space");
+
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".deck")).toHaveAttribute("data-page", "2");
+  });
+
   test("switches to horizontal slides and pages by tapping", async ({ page }) => {
     await page.goto("/demo/2/");
     await expect(page.locator('[data-client="ready"]')).toBeAttached();
