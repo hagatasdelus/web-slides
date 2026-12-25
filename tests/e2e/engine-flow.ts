@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures.ts";
 import { audience } from "./helpers.ts";
 
 export function defineCoreFlow(): void {
-  test("presents, opens the help and walks the deck", async ({ page }) => {
+  test("presents, opens the help and walks the deck", async ({ page, browser }) => {
     await page.goto("/demo/2/");
     await expect(audience(page)).toHaveAttribute("data-page", "2");
 
@@ -26,7 +26,20 @@ export function defineCoreFlow(): void {
     await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
+
+    const mobile = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    try {
+      const phone = await mobile.newPage();
+      await phone.goto("/demo/2/");
+      await expect(phone.locator("html")).toHaveAttribute("data-vertical", "true");
+    } finally {
+      await mobile.close();
+    }
   });
 
   test("opens the notes screen", async ({ page }) => {

@@ -1,13 +1,23 @@
-const QUERY = "(orientation: portrait)";
+import { verticalMode } from "../lib/vertical.ts";
+
+const SMARTPHONE_QUERY = "(pointer: coarse) and (hover: none)";
+const PORTRAIT_QUERY = "(orientation: portrait)";
 
 export function followOrientation(onTurn?: (upright: boolean) => void): void {
-  const media = window.matchMedia(QUERY);
+  const smartphone = window.matchMedia(SMARTPHONE_QUERY);
+  const portrait = window.matchMedia(PORTRAIT_QUERY);
+
   const apply = () => {
-    document.documentElement.dataset.vertical = String(media.matches);
-    onTurn?.(media.matches);
+    const vertical = verticalMode({
+      smartphone: smartphone.matches,
+      portrait: portrait.matches,
+    });
+    document.documentElement.dataset.vertical = String(vertical);
+    onTurn?.(vertical);
   };
 
-  media.addEventListener("change", apply);
+  smartphone.addEventListener("change", apply);
+  portrait.addEventListener("change", apply);
   apply();
 }
 
