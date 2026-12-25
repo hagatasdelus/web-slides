@@ -87,16 +87,28 @@ describe("right layout", () => {
     expect(names(aside as Node)).toContain("Figure");
   });
 
-  test("uses the first embed or image in document order for the aside", () => {
-    const tree = treeOf(
-      '::right::\n\n# 左に文章\n\n<iframe src="https://www.youtube.com/embed/0WMQPU_L5C8" title="YouTube video player"></iframe>\n\n![図](/images/sample.svg)\n',
-    );
+  test.each([
+    [
+      "iframe first",
+      '<iframe src="https://www.youtube.com/embed/0WMQPU_L5C8" title="YouTube video player"></iframe>\n\n![図](/images/sample.svg)\n',
+      "iframe",
+      "Figure",
+    ],
+    [
+      "image first",
+      '![図](/images/sample.svg)\n\n<iframe src="https://www.youtube.com/embed/0WMQPU_L5C8" title="YouTube video player"></iframe>\n',
+      "Figure",
+      "iframe",
+    ],
+  ])("uses the first embed or image in document order (%s)", (_case, body, asideName, mainName) => {
+    const tree = treeOf(`::right::\n\n# 左に文章\n\n${body}`);
     const aside = find(tree, byClass(ASIDE_CLASS));
     const main = find(tree, byClass(MAIN_CLASS));
 
-    expect(names(aside as Node)).toContain("iframe");
-    expect(names(aside as Node)).not.toContain("Figure");
-    expect(names(main as Node)).toContain("Figure");
+    expect(names(aside as Node)).toContain(asideName);
+    expect(names(aside as Node)).not.toContain(mainName);
+    expect(names(main as Node)).toContain(mainName);
+    expect(names(main as Node)).not.toContain(asideName);
   });
 
   test("keeps a page without an image or an embedded post in one column", () => {
