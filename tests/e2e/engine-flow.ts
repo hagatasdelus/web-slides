@@ -27,6 +27,7 @@ export function defineCoreFlow(): void {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
+    await expect(page.locator(".vertical-toggle")).toBeHidden();
 
     const mobile = await browser.newContext({
       viewport: { width: 390, height: 844 },

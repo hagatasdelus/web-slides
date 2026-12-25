@@ -3,18 +3,29 @@ import { verticalMode } from "../lib/vertical.ts";
 const SMARTPHONE_QUERY = "(pointer: coarse) and (hover: none)";
 const PORTRAIT_QUERY = "(orientation: portrait)";
 
-export function followOrientation(onTurn?: (upright: boolean) => void): void {
+export function followVerticalMode(
+  toggle: HTMLButtonElement | null,
+  onChange?: (vertical: boolean) => void,
+): void {
   const smartphone = window.matchMedia(SMARTPHONE_QUERY);
   const portrait = window.matchMedia(PORTRAIT_QUERY);
+  let horizontal = false;
 
   const apply = () => {
     const vertical = verticalMode({
       smartphone: smartphone.matches,
       portrait: portrait.matches,
+      horizontal,
     });
     document.documentElement.dataset.vertical = String(vertical);
-    onTurn?.(vertical);
+    toggle?.setAttribute("aria-pressed", String(vertical));
+    onChange?.(vertical);
   };
+
+  toggle?.addEventListener("click", () => {
+    horizontal = !horizontal;
+    apply();
+  });
 
   smartphone.addEventListener("change", apply);
   portrait.addEventListener("change", apply);

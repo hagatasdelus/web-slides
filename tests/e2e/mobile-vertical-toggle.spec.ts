@@ -1,0 +1,95 @@
+import { expect, test } from "./fixtures.ts";
+
+import { activePage } from "./helpers.ts";
+
+const portrait = { width: 390, height: 844 };
+const landscape = { width: 844, height: 390 };
+
+test("keeps a narrow desktop window in horizontal slides", async ({ page }) => {
+  await page.setViewportSize(portrait);
+  await page.goto("/demo/2/");
+  await expect(page.locator('[data-client="ready"]')).toBeAttached();
+
+  await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
+  await expect(page.locator(".vertical-toggle")).toBeHidden();
+
+  const metrics = await page.evaluate(() => {
+    const root = document.documentElement;
+    const stage = document.querySelector<HTMLElement>(".stage");
+    const deck = document.querySelector<HTMLElement>(".deck");
+    const hud = document.querySelector<HTMLElement>(".hud");
+    if (stage === null || deck === null || hud === null) {
+      throw new Error("the presentation chrome is missing");
+    }
+    return {
+      stagePosition: getComputedStyle(stage).position,
+      deckDisplay: getComputedStyle(deck).display,
+      hudDisplay: getComputedStyle(hud).display,
+      pageScrollable: root.scrollHeight > root.clientHeight,
+    };
+  });
+
+  expect(metrics.stagePosition).toBe("fixed");
+  expect(metrics.deckDisplay).toBe("block");
+  expect(metrics.hudDisplay).toBe("flex");
+  expect(metrics.pageScrollable).toBe(false);
+});
+
+test.describe("on a phone in portrait", () => {
+  test.use({ viewport: portrait, hasTouch: true, isMobile: true });
+
+  test("starts vertical with the toggle pressed", async ({ page }) => {
+    await page.goto("/demo/2/");
+    await expect(page.locator('[data-client="ready"]')).toBeAttached();
+
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
+    await expect(page.locator(".vertical-toggle")).toBeVisible();
+    await expect(page.locator(".vertical-toggle")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("switches to horizontal slides and pages by tapping", async ({ page }) => {
+    await page.goto("/demo/2/");
+    await expect(page.locator('[data-client="ready"]')).toBeAttached();
+
+    const toggle = page.locator(".vertical-toggle");
+    const pressedBackground = await toggle.evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    );
+
+    await toggle.click();
+
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    const releasedBackground = await toggle.evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    );
+    expect(releasedBackground).not.toBe(pressedBackground);
+    await expect(page.locator(".hud")).toBeVisible();
+    await expect(page.locator(".slide:not(.active)").first()).toBeHidden();
+
+    await page.touchscreen.tap(320, 400);
+    await expect.poll(() => activePage(page)).toBe(3);
+    await page.touchscreen.tap(70, 400);
+    await expect.poll(() => activePage(page)).toBe(2);
+
+    await toggle.click();
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".slide:not(.active)").first()).toBeVisible();
+  });
+});
+
+test.describe("on a phone in landscape", () => {
+  test.use({ viewport: landscape, hasTouch: true, isMobile: true });
+
+  test("stays horizontal without the toggle", async ({ page }) => {
+    await page.goto("/demo/2/");
+    await expect(page.locator('[data-client="ready"]')).toBeAttached();
+
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
+    await expect(page.locator(".vertical-toggle")).toBeHidden();
+
+    await page.touchscreen.tap(700, 200);
+    await expect.poll(() => activePage(page)).toBe(3);
+  });
+});

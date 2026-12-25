@@ -35,6 +35,9 @@ export function renderDeckPage(
         </div>
         <PresentationHud entry={entry} page={page} />
         <PresentationProgress entry={entry} page={page} />
+        <button class="vertical-toggle" data-vertical-toggle type="button" aria-pressed="false">
+          縦読み
+        </button>
         <HelpDialog />
       </main>
     </Shell>

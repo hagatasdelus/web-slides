@@ -15,12 +15,12 @@ test("leaves the reading area alone while upright", async ({ page }) => {
   await expect(page).toHaveURL(/\/demo\/2\/?$/);
 });
 
-test("pages again once the device is turned sideways", async ({ page }) => {
+test("pages again once the toggle switches to horizontal", async ({ page }) => {
   await page.goto("/demo/2/");
-  await page.setViewportSize({ width: 844, height: 390 });
+  await page.locator(".vertical-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
 
-  await page.touchscreen.tap(700, 200);
+  await page.touchscreen.tap(320, 400);
 
   await expect.poll(() => activePage(page)).toBe(3);
 });

@@ -10,7 +10,7 @@ import { createSpeech, SPEECH_RATE } from "./speech.ts";
 import { createSync } from "./sync.ts";
 import { createTelop } from "./telop.ts";
 import { mountTimer } from "./timer.ts";
-import { followOrientation, isUpright } from "./vertical.ts";
+import { followVerticalMode, isUpright } from "./vertical.ts";
 
 const TAP_SLOP_PX = 10;
 
@@ -42,11 +42,14 @@ export function mountAudience(deck: HTMLElement): void {
 
   const activeSlide = () => slides.find((slide) => Number(slide.dataset.page) === page);
 
-  followOrientation((upright) => {
-    if (upright) {
-      activeSlide()?.scrollIntoView({ block: "center" });
-    }
-  });
+  followVerticalMode(
+    document.querySelector<HTMLButtonElement>("[data-vertical-toggle]"),
+    (vertical) => {
+      if (vertical) {
+        activeSlide()?.scrollIntoView({ block: "center" });
+      }
+    },
+  );
 
   const path = (target: number) => `/${slug}/${target}/`;
 
