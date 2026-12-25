@@ -14,8 +14,64 @@ const SAMPLE = `<iframe width="560" height="315" src="https://www.youtube.com/em
 
 const normalize = (selector: string) => selector.replace(/\s+/g, " ").trim();
 const stripCssComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
-const YOUTUBE_IFRAME_SELECTOR =
-  '.slide-body iframe[src*="youtube.com/embed/"], .slide-body iframe[src*="youtube-nocookie.com/embed/"]';
+const YOUTUBE_IFRAME_SELECTOR = ".slide-body iframe[data-youtube-embed]";
+
+const activeArrayContent = (source: string, property: string): string | undefined => {
+  const start = new RegExp(`\\b${property}\\s*:\\s*\\[`).exec(source);
+  if (start === null) {
+    return undefined;
+  }
+
+  let index = start.index + start[0].length;
+  let depth = 1;
+  let content = "";
+
+  while (index < source.length && depth > 0) {
+    const char = source[index] ?? "";
+    const next = source[index + 1] ?? "";
+
+    if (char === "/" && next === "/") {
+      index += 2;
+      while (index < source.length && source[index] !== "\n") {
+        index += 1;
+      }
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      index += 2;
+      while (index < source.length && !(source[index] === "*" && source[index + 1] === "/")) {
+        index += 1;
+      }
+      index += 2;
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") {
+      const quote = char;
+      index += 1;
+      while (index < source.length && source[index] !== quote) {
+        if (source[index] === "\\") {
+          index += 1;
+        }
+        index += 1;
+      }
+      index += 1;
+      content += " ";
+      continue;
+    }
+    if (char === "[") {
+      depth += 1;
+    }
+    if (char === "]") {
+      depth -= 1;
+    }
+    if (depth > 0) {
+      content += char;
+    }
+    index += 1;
+  }
+
+  return depth === 0 ? content : undefined;
+};
 
 const cssBodyFor = (css: string, selector: string) =>
   [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
@@ -54,7 +110,8 @@ export async function checkYouTubeEmbed(root: string): Promise<YouTubeEmbedCheck
   }
 
   const viteConfig = readFileSync(join(root, "vite.config.ts"), "utf8");
-  if (!/remarkPlugins\s*:\s*\[[\s\S]*?\bremarkYouTube\b[\s\S]*?\]/.test(viteConfig)) {
+  const remarkPlugins = activeArrayContent(viteConfig, "remarkPlugins");
+  if (remarkPlugins === undefined || !/\bremarkYouTube\b/.test(remarkPlugins)) {
     errors.push("vite.config.ts: the MDX pipeline does not register remarkYouTube");
   }
 
@@ -67,11 +124,12 @@ export async function checkYouTubeEmbed(root: string): Promise<YouTubeEmbedCheck
   const { remarkYouTube } = (await import(pathToFileURL(pluginPath).href)) as {
     remarkYouTube: unknown;
   };
+  const slideSample = `<Slide page="1">\n\n${SAMPLE}\n\n</Slide>\n`;
   const processor = unified()
     .use(remarkParse)
     .use(remarkMdx)
     .use(remarkYouTube as never);
-  const parsed = processor.runSync(processor.parse(SAMPLE)) as Node;
+  const parsed = processor.runSync(processor.parse(slideSample)) as Node;
   const iframe = findIframes(parsed)[0];
   if (iframe === undefined) {
     errors.push("remarkYouTube: the sample iframe disappeared");
@@ -85,6 +143,10 @@ export async function checkYouTubeEmbed(root: string): Promise<YouTubeEmbedCheck
   const loading = attributes.find((attribute) => attribute.name === "loading")?.value;
   if (loading !== "lazy") {
     errors.push("remarkYouTube: the sample iframe is not loaded lazily");
+  }
+  const marker = attributes.find((attribute) => attribute.name === "data-youtube-embed")?.value;
+  if (marker !== "true") {
+    errors.push("remarkYouTube: the sample iframe is not marked for responsive sizing");
   }
 
   return { errors };

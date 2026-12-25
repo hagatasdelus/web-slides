@@ -10,10 +10,11 @@ const YOUTUBE_IFRAME = `<iframe
   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
   referrerpolicy="strict-origin-when-cross-origin"
   allowfullscreen
+  data-youtube-embed="true"
 ></iframe>`;
 
 const OTHER_IFRAME =
-  '<iframe width="300" height="150" src="https://example.com/embed/1" title="Other"></iframe>';
+  '<iframe width="300" height="150" src="https://example.com/embed?video=https://www.youtube.com/embed/0WMQPU_L5C8" title="Other"></iframe>';
 
 const injectYoutubeIframe = (html: string, extra = "") =>
   html.replace(

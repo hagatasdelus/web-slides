@@ -7,10 +7,12 @@ import type {
   MdxJsxTextElement,
 } from "mdast-util-mdx-jsx";
 import type { Plugin } from "unified";
-import { visit } from "unist-util-visit";
+
+import { SLIDE_COMPONENT } from "./remark-slides.ts";
 
 const YOUTUBE_HOST = /(?:^|\.)youtube(?:-nocookie)?\.com$/;
 const EMBED_PATH_PREFIX = "/embed/";
+export const YOUTUBE_EMBED_ATTRIBUTE = "data-youtube-embed";
 
 export function isYouTubeEmbedUrl(value: string): boolean {
   const candidate = value.startsWith("//") ? `https:${value}` : value;
@@ -80,29 +82,51 @@ const attributeValue = (
   return undefined;
 };
 
+type TreeNode = {
+  type?: string;
+  name?: string | null;
+  children?: unknown;
+};
+
+const markYouTubeEmbed = (element: MdxJsxFlowElement | MdxJsxTextElement): void => {
+  const src = attributeValue(element.attributes, "src");
+  if (src === undefined || !isYouTubeEmbedUrl(src)) {
+    return;
+  }
+
+  element.attributes = [
+    ...element.attributes.filter(
+      (attribute) =>
+        attribute.type !== "mdxJsxAttribute" ||
+        !["width", "height", "loading", YOUTUBE_EMBED_ATTRIBUTE].includes(attribute.name),
+    ),
+    { type: "mdxJsxAttribute", name: "loading", value: "lazy" },
+    { type: "mdxJsxAttribute", name: YOUTUBE_EMBED_ATTRIBUTE, value: "true" },
+  ];
+};
+
 export const remarkYouTube: Plugin<[], Root> = () => (tree) => {
-  visit(tree, (node) => {
-    if (node.type !== "mdxJsxFlowElement" && node.type !== "mdxJsxTextElement") {
-      return;
+  const walk = (node: TreeNode, inSlide: boolean): void => {
+    const nextInSlide =
+      inSlide || (node.type === "mdxJsxFlowElement" && node.name === SLIDE_COMPONENT);
+
+    if (
+      nextInSlide &&
+      (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") &&
+      node.name === "iframe"
+    ) {
+      markYouTubeEmbed(node as MdxJsxFlowElement | MdxJsxTextElement);
     }
 
-    const element = node as MdxJsxFlowElement | MdxJsxTextElement;
-    if (element.name !== "iframe") {
+    if (!Array.isArray(node.children)) {
       return;
     }
-
-    const src = attributeValue(element.attributes, "src");
-    if (src === undefined || !isYouTubeEmbedUrl(src)) {
-      return;
+    for (const child of node.children) {
+      if (typeof child === "object" && child !== null) {
+        walk(child as TreeNode, nextInSlide);
+      }
     }
+  };
 
-    element.attributes = [
-      ...element.attributes.filter(
-        (attribute) =>
-          attribute.type !== "mdxJsxAttribute" ||
-          !["width", "height", "loading"].includes(attribute.name),
-      ),
-      { type: "mdxJsxAttribute", name: "loading", value: "lazy" },
-    ];
-  });
+  walk(tree as TreeNode, false);
 };

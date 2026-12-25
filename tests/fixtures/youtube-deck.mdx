@@ -33,7 +33,12 @@ theme: dark
 
 ## Other embed
 
-<iframe width="300" height="150" src="https://example.com/embed/1" title="Other"></iframe>
+<iframe
+  width="300"
+  height="150"
+  src="https://example.com/embed?video=https://www.youtube.com/embed/0WMQPU_L5C8"
+  title="Other"
+></iframe>
 
 ---
 
@@ -77,5 +82,16 @@ theme: dark
   height="315"
   src="https://www.youtube.com/embed/0WMQPU_L5C8"
   {...{ src: "https://example.com/embed/1" }}
+  title="YouTube video player"
+></iframe>
+
+---
+
+## Uppercase host source
+
+<iframe
+  width="560"
+  height="315"
+  src="https://WWW.YOUTUBE.COM:443/embed/0WMQPU_L5C8"
   title="YouTube video player"
 ></iframe>

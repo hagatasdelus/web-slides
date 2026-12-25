@@ -1,20 +1,24 @@
 import { describe, expect, test } from "vitest";
 
+import { mdxComponents } from "../../app/components/mdx.ts";
 import { loadDecks, type RouteModule } from "../../app/lib/decks.ts";
 import { renderDeckPreviews } from "../../app/lib/render-deck.ts";
 
-const modules = import.meta.glob("/tests/fixtures/youtube-deck.mdx", { eager: true }) as Record<
+const modules = import.meta.glob("/tests/fixtures/youtube-*.mdx", { eager: true }) as Record<
   string,
   RouteModule
 >;
-const deck = loadDecks(modules).decks.find((entry) => entry.slug === "youtube-deck");
+const registry = loadDecks(modules);
+const deck = registry.decks.find((entry) => entry.slug === "youtube-deck");
+const article = registry.pages.find((entry) => entry.slug === "youtube-article");
 
-if (deck === undefined) {
-  throw new Error("the youtube fixture deck is missing");
+if (deck === undefined || article === undefined) {
+  throw new Error("the youtube fixture deck or article is missing");
 }
 
 const previews = renderDeckPreviews(deck);
 const page = (number: number) => previews[number - 1] ?? "";
+const articleHtml = String(article.Content({ components: mdxComponents }));
 const iframeOf = (html: string) => html.match(/<iframe\b[^>]*>/)?.[0] ?? "";
 
 describe("YouTube embeds in a slide", () => {
@@ -53,8 +57,38 @@ describe("YouTube embeds in a slide", () => {
   test("leaves iframes that are not YouTube players alone", () => {
     const iframe = iframeOf(page(3));
 
+    expect(iframe).toContain(
+      'src="https://example.com/embed?video=https://www.youtube.com/embed/0WMQPU_L5C8"',
+    );
     expect(iframe).toContain('width="300"');
     expect(iframe).toContain('height="150"');
+    expect(iframe).not.toContain('loading="lazy"');
+    expect(iframe).not.toContain("data-youtube-embed");
+  });
+
+  test("marks verified YouTube players for responsive sizing", () => {
+    for (const pageNumber of [1, 2, 4, 5, 6, 8]) {
+      expect(iframeOf(page(pageNumber)), `page ${pageNumber}`).toContain(
+        'data-youtube-embed="true"',
+      );
+    }
+  });
+
+  test("transforms URLs that URL normalizes, such as uppercase hosts", () => {
+    const iframe = iframeOf(page(8));
+
+    expect(iframe).toContain('src="https://WWW.YOUTUBE.COM:443/embed/0WMQPU_L5C8"');
+    expect(iframe).not.toMatch(/\swidth=/);
+    expect(iframe).not.toMatch(/\sheight=/);
+    expect(iframe).toContain('loading="lazy"');
+  });
+
+  test("keeps authored dimensions on a page that is not a slide", () => {
+    const iframe = iframeOf(articleHtml);
+
+    expect(iframe).toContain('width="560"');
+    expect(iframe).toContain('height="315"');
+    expect(iframe).not.toContain("data-youtube-embed");
     expect(iframe).not.toContain('loading="lazy"');
   });
 
