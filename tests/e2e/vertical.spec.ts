@@ -3,6 +3,8 @@ import { expect, test } from "./fixtures.ts";
 const portrait = { width: 390, height: 844 };
 const landscape = { width: 844, height: 390 };
 
+test.use({ viewport: portrait, hasTouch: true, isMobile: true });
+
 test("stacks every slide while the device is upright", async ({ page }) => {
   await page.setViewportSize(portrait);
   await page.goto("/demo/2/");

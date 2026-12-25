@@ -2,6 +2,8 @@ import { expect, test } from "./fixtures.ts";
 
 const portrait = { width: 390, height: 844 };
 
+test.use({ viewport: portrait, hasTouch: true, isMobile: true });
+
 test("scrolls to the page the keys pick", async ({ page }) => {
   await page.setViewportSize(portrait);
   await page.goto("/demo/2/");
