@@ -10,6 +10,7 @@ import { remarkFigure } from "./app/lib/figure.ts";
 import { remarkCode } from "./app/remark-code.ts";
 import { remarkFormat } from "./app/remark-format.ts";
 import { remarkSlides } from "./app/remark-slides.ts";
+import { remarkYouTube } from "./app/remark-youtube.ts";
 import { validateDecksPlugin } from "./app/lib/validate-decks-plugin.ts";
 import { xPostSource } from "./app/lib/x-post.ts";
 
@@ -36,6 +37,7 @@ const mdxPlugin = {
       remarkSlides,
       remarkCode,
       remarkFormat,
+      remarkYouTube,
     ],
     rehypePlugins: [[rehypeKatex, { output: "htmlAndMathml", trust: false }]],
   }),

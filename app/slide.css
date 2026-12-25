@@ -238,6 +238,15 @@ body {
   object-position: bottom;
 }
 
+.slide-body iframe[data-youtube-embed] {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
 .slide-body figure {
   margin: 0 auto;
   display: flex;
