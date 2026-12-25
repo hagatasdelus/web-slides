@@ -24,6 +24,7 @@ export function isYouTubeEmbedUrl(value: string): boolean {
   }
 
   return (
+    (url.protocol === "http:" || url.protocol === "https:") &&
     YOUTUBE_HOST.test(url.hostname) &&
     url.pathname.startsWith(EMBED_PATH_PREFIX) &&
     url.pathname.length > EMBED_PATH_PREFIX.length
@@ -88,17 +89,25 @@ type TreeNode = {
   children?: unknown;
 };
 
-const markYouTubeEmbed = (element: MdxJsxFlowElement | MdxJsxTextElement): void => {
+const updateYouTubeEmbed = (element: MdxJsxFlowElement | MdxJsxTextElement): void => {
   const src = attributeValue(element.attributes, "src");
+  const withoutMarker = element.attributes.filter(
+    (attribute) =>
+      attribute.type !== "mdxJsxAttribute" || attribute.name !== YOUTUBE_EMBED_ATTRIBUTE,
+  );
+
   if (src === undefined || !isYouTubeEmbedUrl(src)) {
+    if (withoutMarker.length !== element.attributes.length) {
+      element.attributes = withoutMarker;
+    }
     return;
   }
 
   element.attributes = [
-    ...element.attributes.filter(
+    ...withoutMarker.filter(
       (attribute) =>
         attribute.type !== "mdxJsxAttribute" ||
-        !["width", "height", "loading", YOUTUBE_EMBED_ATTRIBUTE].includes(attribute.name),
+        !["width", "height", "loading"].includes(attribute.name),
     ),
     { type: "mdxJsxAttribute", name: "loading", value: "lazy" },
     { type: "mdxJsxAttribute", name: YOUTUBE_EMBED_ATTRIBUTE, value: "true" },
@@ -115,7 +124,7 @@ export const remarkYouTube: Plugin<[], Root> = () => (tree) => {
       (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") &&
       node.name === "iframe"
     ) {
-      markYouTubeEmbed(node as MdxJsxFlowElement | MdxJsxTextElement);
+      updateYouTubeEmbed(node as MdxJsxFlowElement | MdxJsxTextElement);
     }
 
     if (!Array.isArray(node.children)) {

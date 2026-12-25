@@ -6,11 +6,14 @@ const css = readFileSync(new URL("../../app/slide.css", import.meta.url), "utf8"
 
 const normalize = (selector: string) => selector.replace(/\s+/g, " ").trim();
 
-const bodyFor = (selector: string) =>
+const bodiesFor = (selector: string) =>
   [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .filter(([, selectors]) => normalize(selectors ?? "") === normalize(selector))
-    .map(([, , body]) => body ?? "")
-    .join("\n");
+    .filter(([, selectors]) =>
+      (selectors ?? "").split(",").some((part) => normalize(part) === normalize(selector)),
+    )
+    .map(([, , body]) => body ?? "");
+
+const bodyFor = (selector: string) => bodiesFor(selector).join("\n");
 
 const YOUTUBE_IFRAME = ".slide-body iframe[data-youtube-embed]";
 

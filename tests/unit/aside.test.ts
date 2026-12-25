@@ -87,6 +87,18 @@ describe("right layout", () => {
     expect(names(aside as Node)).toContain("Figure");
   });
 
+  test("uses the first embed or image in document order for the aside", () => {
+    const tree = treeOf(
+      '::right::\n\n# 左に文章\n\n<iframe src="https://www.youtube.com/embed/0WMQPU_L5C8" title="YouTube video player"></iframe>\n\n![図](/images/sample.svg)\n',
+    );
+    const aside = find(tree, byClass(ASIDE_CLASS));
+    const main = find(tree, byClass(MAIN_CLASS));
+
+    expect(names(aside as Node)).toContain("iframe");
+    expect(names(aside as Node)).not.toContain("Figure");
+    expect(names(main as Node)).toContain("Figure");
+  });
+
   test("keeps a page without an image or an embedded post in one column", () => {
     const tree = treeOf("::right::\n\n# 左に文章\n");
 

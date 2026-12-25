@@ -123,4 +123,23 @@ describe("YouTube embeds in a slide", () => {
     expect(iframe).toContain('height="315"');
     expect(iframe).not.toContain('loading="lazy"');
   });
+
+  test("rejects YouTube URLs with a non-HTTP scheme", () => {
+    const iframe = iframeOf(page(9));
+
+    expect(iframe).toContain('src="ftp://www.youtube.com/embed/0WMQPU_L5C8"');
+    expect(iframe).toContain('width="560"');
+    expect(iframe).toContain('height="315"');
+    expect(iframe).not.toContain('loading="lazy"');
+    expect(iframe).not.toContain("data-youtube-embed");
+  });
+
+  test("removes an author-supplied responsive marker from other iframes", () => {
+    const iframe = iframeOf(page(10));
+
+    expect(iframe).toContain('src="https://example.com/embed/1"');
+    expect(iframe).toContain('width="300"');
+    expect(iframe).toContain('height="150"');
+    expect(iframe).not.toContain("data-youtube-embed");
+  });
 });
