@@ -16,7 +16,7 @@ test("keeps the chrome to the counter, the timer and the progress bar", async ({
   await expect(page.locator(".hud-timer")).toBeVisible();
   await expect(page.locator(".hud").locator("a, button")).toHaveCount(0);
   await expect(page.locator("nav.controls")).toHaveCount(0);
-  await expect(page.locator(".vertical-toggle")).toHaveCount(0);
+  await expect(page.locator(".vertical-toggle")).toBeHidden();
 
   const metrics = await page.locator(".hud").evaluate((hud) => {
     const [first, second] = [...hud.children].map((child) => child.getBoundingClientRect());

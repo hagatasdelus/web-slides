@@ -1,4 +1,11 @@
-import { createGgDetector, ignoresKey, isModified, keyIntent, pageAfter } from "../lib/keymap.ts";
+import {
+  createGgDetector,
+  ignoresKey,
+  isModified,
+  keyIntent,
+  pageAfter,
+  preservesToggleActivation,
+} from "../lib/keymap.ts";
 import { containsPoint, normalizePoint, swipeIntent, tapIntent } from "../lib/pointer.ts";
 import { focusOf } from "./focus.ts";
 import { mountHelp } from "./help.ts";
@@ -10,7 +17,7 @@ import { createSpeech, SPEECH_RATE } from "./speech.ts";
 import { createSync } from "./sync.ts";
 import { createTelop } from "./telop.ts";
 import { mountTimer } from "./timer.ts";
-import { followOrientation, isUpright } from "./vertical.ts";
+import { followVerticalMode, isUpright } from "./vertical.ts";
 
 const TAP_SLOP_PX = 10;
 
@@ -42,11 +49,15 @@ export function mountAudience(deck: HTMLElement): void {
 
   const activeSlide = () => slides.find((slide) => Number(slide.dataset.page) === page);
 
-  followOrientation((upright) => {
-    if (upright) {
-      activeSlide()?.scrollIntoView({ block: "center" });
-    }
-  });
+  followVerticalMode(
+    document.querySelector<HTMLButtonElement>("body > main.stage > .vertical-toggle"),
+    (vertical) => {
+      if (vertical) {
+        activeSlide()?.scrollIntoView({ block: "center" });
+      }
+    },
+    () => gg.reset(),
+  );
 
   const path = (target: number) => `/${slug}/${target}/`;
 
@@ -169,7 +180,12 @@ export function mountAudience(deck: HTMLElement): void {
   });
 
   window.addEventListener("keydown", (event) => {
-    if (isModified(event) || ignoresKey(focusOf(event.target))) {
+    const focus = focusOf(event.target);
+    if (isModified(event) || ignoresKey(focus)) {
+      return;
+    }
+    if (preservesToggleActivation(focus, event.key)) {
+      gg.reset();
       return;
     }
 

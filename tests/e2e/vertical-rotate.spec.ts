@@ -3,6 +3,8 @@ import { expect, test } from "./fixtures.ts";
 const landscape = { width: 844, height: 390 };
 const portrait = { width: 390, height: 844 };
 
+test.use({ viewport: portrait, hasTouch: true, isMobile: true });
+
 const boxOf = (page: import("@playwright/test").Page, number: number) =>
   page.locator(`.slide[data-page="${number}"]`).boundingBox();
 
