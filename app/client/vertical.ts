@@ -11,6 +11,7 @@ export function followVerticalMode(
   const smartphone = window.matchMedia(SMARTPHONE_QUERY);
   const portrait = window.matchMedia(PORTRAIT_QUERY);
   let horizontal = false;
+  let last: boolean | undefined;
 
   const apply = () => {
     const vertical = verticalMode({
@@ -20,7 +21,10 @@ export function followVerticalMode(
     });
     document.documentElement.dataset.vertical = String(vertical);
     toggle?.setAttribute("aria-pressed", String(vertical));
-    onChange?.(vertical);
+    if (last !== vertical) {
+      last = vertical;
+      onChange?.(vertical);
+    }
   };
 
   toggle?.addEventListener("click", () => {

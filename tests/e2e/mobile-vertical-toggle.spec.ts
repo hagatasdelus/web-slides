@@ -179,6 +179,26 @@ test.describe("on a phone in portrait", () => {
     await expect(page.locator(".deck")).toHaveAttribute("data-page", "2");
   });
 
+  test("keeps a horizontal touch when rotation does not change the mode", async ({ page }) => {
+    await page.goto("/demo/2/");
+    await expect(page.locator('[data-client="ready"]')).toBeAttached();
+
+    await page.locator(".stage > .vertical-toggle").click();
+    await touch(page, "pointerdown", 700, 200);
+    const rotated = page.evaluate(() => {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      matchMedia("(orientation: portrait)").addEventListener("change", () => resolve(), {
+        once: true,
+      });
+      return promise;
+    });
+    await page.setViewportSize(landscape);
+    await rotated;
+    await touch(page, "pointerup", 700, 200);
+
+    await expect.poll(() => activePage(page)).toBe(3);
+  });
+
   test("switches to horizontal slides and pages by tapping", async ({ page }) => {
     await page.goto("/demo/2/");
     await expect(page.locator('[data-client="ready"]')).toBeAttached();
