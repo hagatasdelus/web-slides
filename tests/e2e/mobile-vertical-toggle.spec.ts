@@ -1,9 +1,29 @@
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "./fixtures.ts";
 
 import { activePage } from "./helpers.ts";
 
 const portrait = { width: 390, height: 844 };
 const landscape = { width: 844, height: 390 };
+
+const touch = async (page: Page, type: "pointerdown" | "pointerup", x: number, y: number) => {
+  await page.evaluate(
+    ({ type, x, y }) => {
+      document.querySelector(".deck")?.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 1,
+          pointerType: "touch",
+          clientX: x,
+          clientY: y,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    },
+    { type, x, y },
+  );
+};
 
 test("keeps a narrow desktop window in horizontal slides", async ({ page }) => {
   await page.setViewportSize(portrait);
@@ -143,6 +163,20 @@ test.describe("on a phone in portrait", () => {
 
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
     await expect(real).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("ignores a touch that began before switching to horizontal", async ({ page }) => {
+    await page.goto("/demo/2/");
+    await expect(page.locator('[data-client="ready"]')).toBeAttached();
+
+    const toggle = page.locator(".vertical-toggle");
+    await touch(page, "pointerdown", 320, 400);
+    await toggle.focus();
+    await page.keyboard.press("Space");
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
+    await touch(page, "pointerup", 320, 400);
+
+    await expect(page.locator(".deck")).toHaveAttribute("data-page", "2");
   });
 
   test("switches to horizontal slides and pages by tapping", async ({ page }) => {

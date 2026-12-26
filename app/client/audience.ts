@@ -46,12 +46,14 @@ export function mountAudience(deck: HTMLElement): void {
   const timer = mountTimer(slug, [...document.querySelectorAll<HTMLElement>("[data-timer]")]);
   let page = Number(deck.dataset.page ?? 1);
   let voiceOn = false;
+  let start: Gesture | undefined;
 
   const activeSlide = () => slides.find((slide) => Number(slide.dataset.page) === page);
 
   followVerticalMode(
     document.querySelector<HTMLButtonElement>("body > main.stage > .vertical-toggle"),
     (vertical) => {
+      start = undefined;
       if (vertical) {
         activeSlide()?.scrollIntoView({ block: "center" });
       }
@@ -246,8 +248,6 @@ export function mountAudience(deck: HTMLElement): void {
   });
 
   listenIntents(slug, (intent) => handle(intent));
-
-  let start: Gesture | undefined;
 
   deck.addEventListener("pointerdown", (event) => {
     if (event.pointerType !== "touch") {
