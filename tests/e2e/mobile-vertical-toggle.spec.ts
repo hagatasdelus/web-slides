@@ -84,6 +84,33 @@ test.describe("on a phone in portrait", () => {
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
   });
 
+  test("binds the toggle in the chrome, not a marker inside slide content", async ({ page }) => {
+    await page.route("**/demo/2/", async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      await route.fulfill({
+        response,
+        body: html.replace(
+          /<div class="deck"[^>]*>/,
+          (tag) => `${tag}<button class="vertical-toggle" data-vertical-toggle>decoy</button>`,
+        ),
+      });
+    });
+    await page.goto("/demo/2/");
+    await expect(page.locator('[data-client="ready"]')).toBeAttached();
+
+    const real = page.locator(".stage > .vertical-toggle");
+    const decoy = page.locator(".deck .vertical-toggle");
+    await expect(decoy).toHaveCount(1);
+    await expect(real).toHaveAttribute("aria-pressed", "true");
+    await expect(decoy).not.toHaveAttribute("aria-pressed");
+
+    await real.click();
+
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
+    await expect(real).toHaveAttribute("aria-pressed", "false");
+  });
+
   test("switches to horizontal slides and pages by tapping", async ({ page }) => {
     await page.goto("/demo/2/");
     await expect(page.locator('[data-client="ready"]')).toBeAttached();

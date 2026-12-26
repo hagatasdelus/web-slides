@@ -50,7 +50,7 @@ export function mountAudience(deck: HTMLElement): void {
   const activeSlide = () => slides.find((slide) => Number(slide.dataset.page) === page);
 
   followVerticalMode(
-    document.querySelector<HTMLButtonElement>("[data-vertical-toggle]"),
+    document.querySelector<HTMLButtonElement>(".stage > .vertical-toggle"),
     (vertical) => {
       if (vertical) {
         activeSlide()?.scrollIntoView({ block: "center" });

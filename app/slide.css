@@ -529,7 +529,7 @@ html[data-theme="dark"] .code-highlight .shiki span {
   font-variant-numeric: tabular-nums;
 }
 
-.vertical-toggle {
+.stage > .vertical-toggle {
   display: none;
   position: fixed;
   top: max(0.75rem, env(safe-area-inset-top));
@@ -548,12 +548,12 @@ html[data-theme="dark"] .code-highlight .shiki span {
 }
 
 @media (pointer: coarse) and (hover: none) and (orientation: portrait) {
-  .vertical-toggle {
+  .stage > .vertical-toggle {
     display: inline-flex;
   }
 }
 
-.vertical-toggle[aria-pressed="true"] {
+.stage > .vertical-toggle[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--bg);
