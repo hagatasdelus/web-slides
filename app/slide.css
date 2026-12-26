@@ -913,7 +913,7 @@ html[data-theme="dark"] .code-highlight .shiki span {
   z-index: 10;
   padding: 1.25rem;
   overflow: auto;
-  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
 }
 
 .light-table-grid {
