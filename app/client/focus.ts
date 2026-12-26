@@ -11,6 +11,7 @@ export function focusOf(target: EventTarget | null): FocusLike {
       element.closest(
         '[contenteditable="true" i], [contenteditable=""], [contenteditable="plaintext-only" i]',
       ) !== null,
-    isButton: element !== null && element.closest(".code-copy, [data-vertical-toggle]") !== null,
+    isButton: element !== null && element.closest(".code-copy") !== null,
+    isVerticalToggle: element !== null && element.closest("[data-vertical-toggle]") !== null,
   };
 }

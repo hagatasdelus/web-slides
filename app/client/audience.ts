@@ -1,4 +1,11 @@
-import { createGgDetector, ignoresKey, isModified, keyIntent, pageAfter } from "../lib/keymap.ts";
+import {
+  createGgDetector,
+  ignoresKey,
+  isModified,
+  keyIntent,
+  pageAfter,
+  preservesToggleActivation,
+} from "../lib/keymap.ts";
 import { containsPoint, normalizePoint, swipeIntent, tapIntent } from "../lib/pointer.ts";
 import { focusOf } from "./focus.ts";
 import { mountHelp } from "./help.ts";
@@ -172,7 +179,8 @@ export function mountAudience(deck: HTMLElement): void {
   });
 
   window.addEventListener("keydown", (event) => {
-    if (isModified(event) || ignoresKey(focusOf(event.target))) {
+    const focus = focusOf(event.target);
+    if (isModified(event) || ignoresKey(focus) || preservesToggleActivation(focus, event.key)) {
       return;
     }
 
