@@ -56,6 +56,7 @@ export function mountAudience(deck: HTMLElement): void {
         activeSlide()?.scrollIntoView({ block: "center" });
       }
     },
+    () => gg.reset(),
   );
 
   const path = (target: number) => `/${slug}/${target}/`;

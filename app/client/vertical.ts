@@ -6,6 +6,7 @@ const PORTRAIT_QUERY = "(orientation: portrait)";
 export function followVerticalMode(
   toggle: HTMLButtonElement | null,
   onChange?: (vertical: boolean) => void,
+  onActivate?: () => void,
 ): void {
   const smartphone = window.matchMedia(SMARTPHONE_QUERY);
   const portrait = window.matchMedia(PORTRAIT_QUERY);
@@ -23,6 +24,7 @@ export function followVerticalMode(
   };
 
   toggle?.addEventListener("click", () => {
+    onActivate?.();
     horizontal = !horizontal;
     apply();
   });
