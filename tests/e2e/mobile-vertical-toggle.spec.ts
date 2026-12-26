@@ -73,6 +73,20 @@ test.describe("on a phone in portrait", () => {
     await expect(page.locator(".deck")).toHaveAttribute("data-page", "2");
   });
 
+  test("does not pair g across a toggle activation", async ({ page }) => {
+    await page.goto("/demo/2/");
+    await expect(page.locator('[data-client="ready"]')).toBeAttached();
+
+    const toggle = page.locator(".vertical-toggle");
+    await toggle.focus();
+    await page.keyboard.press("g");
+    await page.keyboard.press("Space");
+    await page.keyboard.press("g");
+
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
+    await expect(page.locator(".deck")).toHaveAttribute("data-page", "2");
+  });
+
   test("keeps navigation keys working while the toggle has focus", async ({ page }) => {
     await page.goto("/demo/2/");
     await expect(page.locator('[data-client="ready"]')).toBeAttached();

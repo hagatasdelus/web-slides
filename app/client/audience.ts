@@ -180,7 +180,11 @@ export function mountAudience(deck: HTMLElement): void {
 
   window.addEventListener("keydown", (event) => {
     const focus = focusOf(event.target);
-    if (isModified(event) || ignoresKey(focus) || preservesToggleActivation(focus, event.key)) {
+    if (isModified(event) || ignoresKey(focus)) {
+      return;
+    }
+    if (preservesToggleActivation(focus, event.key)) {
+      gg.reset();
       return;
     }
 
