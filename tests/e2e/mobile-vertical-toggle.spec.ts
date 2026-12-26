@@ -120,18 +120,24 @@ test.describe("on a phone in portrait", () => {
         response,
         body: html.replace(
           /<div class="deck"[^>]*>/,
-          (tag) => `${tag}<button class="vertical-toggle" data-vertical-toggle>decoy</button>`,
+          (tag) =>
+            `${tag}<div class="stage"><button class="vertical-toggle" data-vertical-toggle>decoy</button></div>`,
         ),
       });
     });
     await page.goto("/demo/2/");
     await expect(page.locator('[data-client="ready"]')).toBeAttached();
 
-    const real = page.locator(".stage > .vertical-toggle");
+    const real = page.locator("body > main.stage > .vertical-toggle");
     const decoy = page.locator(".deck .vertical-toggle");
     await expect(decoy).toHaveCount(1);
     await expect(real).toHaveAttribute("aria-pressed", "true");
     await expect(decoy).not.toHaveAttribute("aria-pressed");
+
+    await decoy.focus();
+    await page.keyboard.press("Space");
+    await expect(page.locator(".deck")).toHaveAttribute("data-page", "3");
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
 
     await real.click();
 
