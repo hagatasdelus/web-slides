@@ -20,8 +20,7 @@ describe("light table backdrop", () => {
     expect(match).not.toBeNull();
 
     const alpha = Number(match?.[1]);
-    expect(alpha).toBeGreaterThan(0);
-    expect(alpha).toBeLessThanOrEqual(75);
+    expect(alpha).toBe(72);
   });
 
   test("avoids backdrop blur so moving slides keep their frame rate", () => {

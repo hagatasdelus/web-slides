@@ -50,10 +50,8 @@ test("shows the current slide through the light table in both themes", async ({ 
 
     expect(metrics.theme).toBe(item.theme);
     expect(metrics.bgVar).toBe(item.bg);
-    expect(metrics.overlayAlpha).toBeLessThan(0.94);
-    expect(metrics.overlayAlpha).toBeLessThanOrEqual(0.75);
-    expect(metrics.underlyingVisibleFraction).toBeGreaterThan(0.06);
-    expect(metrics.underlyingVisibleFraction).toBeGreaterThanOrEqual(0.25);
+    expect(metrics.overlayAlpha).toBeCloseTo(0.72, 2);
+    expect(metrics.underlyingVisibleFraction).toBeCloseTo(0.28, 2);
   }
 });
 
