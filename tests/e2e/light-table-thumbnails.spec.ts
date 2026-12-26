@@ -134,72 +134,80 @@ test("keeps every text ratio proportional to the slide at 1920x1080", async ({ p
   }
 });
 
-test("keeps light table and notes thumbnails inside their frames in portrait", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/demo/2/");
-  await expect(page.locator('[data-client="ready"]')).toBeAttached();
-  await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
+test.describe("on a phone in portrait", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  await page.keyboard.press("o");
-  await expect(page.locator(".light-table")).toBeVisible();
-  await expect(page.locator(".light-table-cell")).toHaveCount(8);
-  const images = page.locator(".light-table-cell img");
-  expect(await images.count()).toBeGreaterThan(0);
-  await images.evaluateAll(async (elements) => {
-    await Promise.all(
-      elements.map(async (element) => {
-        if (!(element instanceof HTMLImageElement)) {
-          return;
-        }
-        if (!element.complete) {
-          await new Promise<void>((resolve) => {
-            element.addEventListener("load", () => resolve(), { once: true });
-            element.addEventListener("error", () => resolve(), { once: true });
-          });
-        }
-        await element.decode().catch(() => undefined);
+  test("keeps light table and notes thumbnails inside their frames in portrait", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/demo/2/");
+    await expect(page.locator('[data-client="ready"]')).toBeAttached();
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
+
+    await page.keyboard.press("o");
+    await expect(page.locator(".light-table")).toBeVisible();
+    await expect(page.locator(".light-table-cell")).toHaveCount(8);
+    const images = page.locator(".light-table-cell img");
+    expect(await images.count()).toBeGreaterThan(0);
+    await images.evaluateAll(async (elements) => {
+      await Promise.all(
+        elements.map(async (element) => {
+          if (!(element instanceof HTMLImageElement)) {
+            return;
+          }
+          if (!element.complete) {
+            await new Promise<void>((resolve) => {
+              element.addEventListener("load", () => resolve(), { once: true });
+              element.addEventListener("error", () => resolve(), { once: true });
+            });
+          }
+          await element.decode().catch(() => undefined);
+        }),
+      );
+    });
+
+    const clipped = await page.locator(".light-table-cell").evaluateAll((cells) =>
+      cells.flatMap((cell) => {
+        const frame = cell.querySelector(".light-table-frame")!.getBoundingClientRect();
+        const elements = cell.querySelectorAll(".slide, .slide img, .slide figure");
+        return [...elements].flatMap((element) => {
+          const rect = element.getBoundingClientRect();
+          const overflows =
+            rect.top < frame.top - 1 ||
+            rect.bottom > frame.bottom + 1 ||
+            rect.left < frame.left - 1 ||
+            rect.right > frame.right + 1;
+          return overflows
+            ? [
+                {
+                  page: cell.getAttribute("data-page"),
+                  element: element.tagName,
+                  bottom: Math.round(rect.bottom - frame.bottom),
+                },
+              ]
+            : [];
+        });
       }),
     );
+    expect(clipped).toEqual([]);
+    await page.keyboard.press("Escape");
+
+    await page.goto("/demo/notes/2/");
+    await expect(page.locator('[data-client="ready"]')).toBeAttached();
+    const preview = await page
+      .locator(".notes-group:not([hidden]) .notes-preview")
+      .first()
+      .boundingBox();
+    const notesSlide = await page
+      .locator(".notes-group:not([hidden]) .notes-preview .slide")
+      .first()
+      .boundingBox();
+    expect(preview).not.toBeNull();
+    expect(notesSlide).not.toBeNull();
+    expect(notesSlide!.y).toBeGreaterThanOrEqual(preview!.y - 1);
+    expect(notesSlide!.y + notesSlide!.height).toBeLessThanOrEqual(
+      preview!.y + preview!.height + 1,
+    );
   });
-
-  const clipped = await page.locator(".light-table-cell").evaluateAll((cells) =>
-    cells.flatMap((cell) => {
-      const frame = cell.querySelector(".light-table-frame")!.getBoundingClientRect();
-      const elements = cell.querySelectorAll(".slide, .slide img, .slide figure");
-      return [...elements].flatMap((element) => {
-        const rect = element.getBoundingClientRect();
-        const overflows =
-          rect.top < frame.top - 1 ||
-          rect.bottom > frame.bottom + 1 ||
-          rect.left < frame.left - 1 ||
-          rect.right > frame.right + 1;
-        return overflows
-          ? [
-              {
-                page: cell.getAttribute("data-page"),
-                element: element.tagName,
-                bottom: Math.round(rect.bottom - frame.bottom),
-              },
-            ]
-          : [];
-      });
-    }),
-  );
-  expect(clipped).toEqual([]);
-  await page.keyboard.press("Escape");
-
-  await page.goto("/demo/notes/2/");
-  await expect(page.locator('[data-client="ready"]')).toBeAttached();
-  const preview = await page
-    .locator(".notes-group:not([hidden]) .notes-preview")
-    .first()
-    .boundingBox();
-  const notesSlide = await page
-    .locator(".notes-group:not([hidden]) .notes-preview .slide")
-    .first()
-    .boundingBox();
-  expect(preview).not.toBeNull();
-  expect(notesSlide).not.toBeNull();
-  expect(notesSlide!.y).toBeGreaterThanOrEqual(preview!.y - 1);
-  expect(notesSlide!.y + notesSlide!.height).toBeLessThanOrEqual(preview!.y + preview!.height + 1);
 });

@@ -35,19 +35,22 @@ for (const viewport of viewports) {
   });
 }
 
-test("stacks the slides when the device is held upright", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/demo/2/");
+test.describe("on a phone held upright", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
+  test("stacks the slides when the device is held upright", async ({ page }) => {
+    await page.goto("/demo/2/");
 
-  const first = await page.locator(".slide").first().boundingBox();
-  const second = await page.locator(".slide").nth(1).boundingBox();
-  if (first === null || second === null) {
-    throw new Error("the slides were not laid out");
-  }
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
 
-  expect(second.y, "the second slide starts below the first").toBeGreaterThanOrEqual(
-    first.y + first.height - 1,
-  );
+    const first = await page.locator(".slide").first().boundingBox();
+    const second = await page.locator(".slide").nth(1).boundingBox();
+    if (first === null || second === null) {
+      throw new Error("the slides were not laid out");
+    }
+
+    expect(second.y, "the second slide starts below the first").toBeGreaterThanOrEqual(
+      first.y + first.height - 1,
+    );
+  });
 });

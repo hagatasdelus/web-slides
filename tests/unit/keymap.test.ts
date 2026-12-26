@@ -6,6 +6,7 @@ import {
   isModified,
   keyIntent,
   pageAfter,
+  preservesToggleActivation,
 } from "../../app/lib/keymap.ts";
 
 describe("keyboard map", () => {
@@ -66,11 +67,27 @@ describe("keyboard map", () => {
       isContentEditable: false,
       insideEditable: false,
       isButton: false,
+      isVerticalToggle: false,
     };
 
     expect(ignoresKey(base)).toBe(false);
     expect(ignoresKey({ ...base, tagName: "INPUT" })).toBe(true);
     expect(ignoresKey({ ...base, isContentEditable: true })).toBe(true);
     expect(ignoresKey({ ...base, isButton: true })).toBe(true);
+  });
+
+  test("leaves Space and Enter to the vertical toggle", () => {
+    const toggle = {
+      tagName: "BUTTON",
+      isContentEditable: false,
+      insideEditable: false,
+      isButton: false,
+      isVerticalToggle: true,
+    };
+
+    expect(preservesToggleActivation(toggle, " ")).toBe(true);
+    expect(preservesToggleActivation(toggle, "Enter")).toBe(true);
+    expect(preservesToggleActivation(toggle, "ArrowRight")).toBe(false);
+    expect(preservesToggleActivation({ ...toggle, isVerticalToggle: false }, " ")).toBe(false);
   });
 });
