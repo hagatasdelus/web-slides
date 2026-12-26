@@ -204,6 +204,13 @@ test.describe("on a phone in portrait", () => {
     await page.touchscreen.tap(70, 400);
     await expect.poll(() => activePage(page)).toBe(2);
 
+    await touch(page, "pointerdown", 700, 200);
+    await touch(page, "pointerup", 200, 200);
+    await expect.poll(() => activePage(page)).toBe(3);
+    await touch(page, "pointerdown", 200, 200);
+    await touch(page, "pointerup", 700, 200);
+    await expect.poll(() => activePage(page)).toBe(2);
+
     await toggle.click();
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
