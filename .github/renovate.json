@@ -24,7 +24,7 @@
     }
   ],
   "rangeStrategy": "bump",
-  "rebaseWhen": "conflicted",
+  "rebaseWhen": "auto",
   "vulnerabilityAlerts": {
     "labels": ["security"]
   }
