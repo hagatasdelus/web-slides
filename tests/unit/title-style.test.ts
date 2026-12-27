@@ -134,6 +134,12 @@ describe("title slide typography", () => {
     }
   });
 
+  test("breaks slide headings at phrase boundaries", () => {
+    for (const selector of [".slide-body h1", ".slide-body h2", ".slide-body h3"]) {
+      expect(bodyFor(selector)).toContain("word-break: auto-phrase;");
+    }
+  });
+
   test("uses the wider title padding", () => {
     expect(bodyFor(".slide.title")).toContain("padding-inline: 8.9vw;");
     expect(bodyFor(".slide.title .title-image")).toContain("/ 0.822");
@@ -146,6 +152,7 @@ describe("title slide typography", () => {
 
   test("balances the title lines when it wraps", () => {
     expect(bodyFor(".slide.title .title-heading")).toContain("text-wrap: balance;");
+    expect(bodyFor(".slide.title .title-heading")).toContain("word-break: auto-phrase;");
   });
 
   test("puts a lone author in the description position", () => {
