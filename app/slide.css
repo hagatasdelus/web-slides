@@ -419,7 +419,17 @@ body {
 }
 
 .slide.wide img:where(:is([src*=".svg" i], [src^="data:image/svg" i])) {
-  height: 60cqh;
+  width: 100cqi;
+  height: auto;
+  max-height: 60cqh;
+}
+
+/* Keep the diagram and the text below it inside the slide when the text wraps. */
+.slide.wide:has(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, table)
+  .slide-body
+  img:is([src*=".svg" i], [src^="data:image/svg" i]) {
+  flex: 0 1 auto;
+  min-height: 0;
 }
 
 .slide.wide:not(:has(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, table)):has(img) {

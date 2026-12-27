@@ -483,6 +483,65 @@ test("keeps the image top visible when a wide image-only caption wraps to three 
   expect(result.visible).toBe(true);
 });
 
+test("keeps the SVG and text inside a wide slide at every viewport", async ({ page }) => {
+  const viewports = [
+    { width: 1280, height: 720 },
+    { width: 1920, height: 1080 },
+    { width: 2560, height: 1440 },
+    { width: 3808, height: 2076 },
+  ];
+
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport);
+    await page.goto("/demo/2/");
+    await expect(page.locator('html[data-client="ready"]')).toBeAttached();
+    await page.evaluate(() => document.fonts.ready);
+
+    const overflow = await page.evaluate(async () => {
+      const slide = document.querySelector(".slide.active");
+      const body = slide?.querySelector(".slide-body");
+      if (slide === null || slide === undefined || body === null || body === undefined) {
+        throw new Error("the active slide is missing");
+      }
+      slide.className = "slide active wide";
+      body.innerHTML = `
+        <h2>ターミナルの UI は「設定ファイル」そのもの</h2>
+        <img src="/images/sample.svg" alt="">
+        <ul>
+          <li>見た目・操作・振る舞いのすべてが設定に書ける → 不満があればすぐ設定を書き換えられる</li>
+          <li>だから「使う」と「直す」を同じ場所で行える</li>
+        </ul>
+      `;
+      const img = body.querySelector("img");
+      if (img === null) {
+        throw new Error("the injected image is missing");
+      }
+      if (!img.complete) {
+        const { promise, resolve, reject } = Promise.withResolvers<void>();
+        img.addEventListener("load", () => resolve(), { once: true });
+        img.addEventListener("error", () => reject(new Error("the image failed to load")), {
+          once: true,
+        });
+        await promise;
+      }
+      await img.decode();
+      const { promise: nextFrame, resolve: resolveFrame } = Promise.withResolvers<void>();
+      requestAnimationFrame(() => requestAnimationFrame(() => resolveFrame()));
+      await nextFrame;
+      const bodyRect = body.getBoundingClientRect();
+      const lastRect = body.lastElementChild?.getBoundingClientRect();
+      return {
+        body: body.scrollHeight - body.clientHeight,
+        last: lastRect ? lastRect.bottom - bodyRect.bottom : null,
+      };
+    });
+
+    const label = `${viewport.width}x${viewport.height}`;
+    expect(overflow.body, `${label} body overflow`).toBeLessThanOrEqual(1);
+    expect(overflow.last, `${label} last child overflow`).toBeLessThanOrEqual(1);
+  }
+});
+
 test("applies SVG sizing to URLs with fragments and data URLs", async ({ page }) => {
   await openDemo(page);
 
