@@ -6,7 +6,7 @@ const CAPTIONS = {
   long: "とても長いキャプションとても長いキャプションとても長いキャプションとても長いキャプション",
   unbroken: `https://example.com/${"a".repeat(120)}`,
 };
-const LAYOUTS = ["default", "center", "right", "wide"];
+const LAYOUTS = ["default", "center", "left", "right", "wide"];
 
 type Measurement = {
   width: number;
@@ -64,14 +64,17 @@ const measure = (page: import("@playwright/test").Page) =>
         results[layout] = {};
         for (const [name, caption] of Object.entries(captions)) {
           body.innerHTML = "";
-          if (layout === "right") {
+          if (layout === "right" || layout === "left") {
             const main = document.createElement("div");
             main.className = "slide-main";
-            main.innerHTML = "<h2>左に文章、右に図</h2><ul><li>本文</li></ul>";
+            main.innerHTML =
+              layout === "left"
+                ? "<h2>左に図、右に文章</h2><ul><li>本文</li></ul>"
+                : "<h2>左に文章、右に図</h2><ul><li>本文</li></ul>";
             const aside = document.createElement("div");
             aside.className = "slide-aside";
             aside.append(makeFigure(caption));
-            body.append(main, aside);
+            body.append(...(layout === "left" ? [aside, main] : [main, aside]));
           } else {
             body.append(makeFigure(caption));
           }
@@ -93,7 +96,8 @@ const measure = (page: import("@playwright/test").Page) =>
 
           const rect = img.getBoundingClientRect();
           const bodyRect = body.getBoundingClientRect();
-          const column = layout === "right" ? body.querySelector(".slide-aside") : body;
+          const column =
+            layout === "right" || layout === "left" ? body.querySelector(".slide-aside") : body;
           const columnRect = column?.getBoundingClientRect() ?? bodyRect;
           const figcaption = body.querySelector("figcaption");
           const captionRect = figcaption?.getBoundingClientRect();

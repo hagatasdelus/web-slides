@@ -118,3 +118,54 @@ describe("right layout", () => {
     expect(find(tree, byClass(MAIN_CLASS))).toBeUndefined();
   });
 });
+
+describe("left layout", () => {
+  const columnOrder = (tree: Node): string[] => {
+    const slide = find(tree, (node) => node.name === "Slide");
+
+    return (slide?.children ?? [])
+      .filter((node) => byClass(MAIN_CLASS)(node) || byClass(ASIDE_CLASS)(node))
+      .map((node) => (byClass(ASIDE_CLASS)(node) ? ASIDE_CLASS : MAIN_CLASS));
+  };
+
+  test("puts an image in the aside before the main column", () => {
+    const tree = treeOf("::left::\n\n# 右に文章\n\n![図](/images/sample.svg)\n");
+    const aside = find(tree, byClass(ASIDE_CLASS));
+    const main = find(tree, byClass(MAIN_CLASS));
+
+    expect(names(aside as Node)).toContain("Figure");
+    expect((main?.children ?? []).some((node) => node.type === "heading")).toBe(true);
+    expect(columnOrder(tree)).toEqual([ASIDE_CLASS, MAIN_CLASS]);
+  });
+
+  test("puts an embedded post in the aside before the main column", () => {
+    const tree = treeOf(
+      '::left::\n\n# 右に文章\n\n<XPost url="https://x.com/user/status/1234567890" />\n',
+    );
+    const aside = find(tree, byClass(ASIDE_CLASS));
+    const main = find(tree, byClass(MAIN_CLASS));
+
+    expect(names(aside as Node)).toContain("XPost");
+    expect(names(main as Node)).not.toContain("XPost");
+    expect(columnOrder(tree)).toEqual([ASIDE_CLASS, MAIN_CLASS]);
+  });
+
+  test("puts a raw iframe embed in the aside before the main column", () => {
+    const tree = treeOf(
+      '::left::\n\n# 右に文章\n\n<iframe\n  width="560"\n  height="315"\n  src="https://www.youtube.com/embed/0WMQPU_L5C8"\n  title="YouTube video player"\n  allowfullscreen\n></iframe>\n',
+    );
+    const aside = find(tree, byClass(ASIDE_CLASS));
+    const main = find(tree, byClass(MAIN_CLASS));
+
+    expect(names(aside as Node)).toContain("iframe");
+    expect(names(main as Node)).not.toContain("iframe");
+    expect(columnOrder(tree)).toEqual([ASIDE_CLASS, MAIN_CLASS]);
+  });
+
+  test("keeps a page without an image or an embedded post in one column", () => {
+    const tree = treeOf("::left::\n\n# 右に文章\n");
+
+    expect(find(tree, byClass(ASIDE_CLASS))).toBeUndefined();
+    expect(find(tree, byClass(MAIN_CLASS))).toBeUndefined();
+  });
+});

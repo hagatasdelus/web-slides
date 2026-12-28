@@ -73,6 +73,35 @@ describe("validateRouteSources", () => {
 
     expect(() => validateRouteSources({ "app/routes/demo.mdx": source })).not.toThrow();
   });
+
+  test("rejects a left marker without media", () => {
+    const broken = "---\ntitle: デモ\nslide: true\n---\n\n::left::\n\n# 画像なし\n";
+
+    expect(() => validateRouteSources({ "app/routes/broken.mdx": broken })).toThrow(
+      /::left:: requires an image or an embedded post on the page/,
+    );
+  });
+
+  test("rejects left combined with another layout", () => {
+    const broken = "---\ntitle: デモ\nslide: true\n---\n\n::left::\n\n::center::\n\n# 両方\n";
+
+    expect(() => validateRouteSources({ "app/routes/broken.mdx": broken })).toThrow(
+      /::left:: cannot be combined with ::center::/,
+    );
+  });
+
+  test.each([
+    ["an image", "![図](/images/sample.svg)"],
+    ["an embedded post", '<XPost url="https://x.com/user/status/1234567890" />'],
+    [
+      "a YouTube iframe embed",
+      '<iframe\n  width="560"\n  height="315"\n  src="https://www.youtube.com/embed/0WMQPU_L5C8"\n  title="YouTube video player"\n  allowfullscreen\n></iframe>',
+    ],
+  ])("accepts %s as the left column", (_label, media) => {
+    const source = `---\ntitle: デモ\nslide: true\n---\n\n::left::\n\n# 右に文章\n\n${media}\n`;
+
+    expect(() => validateRouteSources({ "app/routes/demo.mdx": source })).not.toThrow();
+  });
 });
 
 describe("routes that are not slide decks", () => {
