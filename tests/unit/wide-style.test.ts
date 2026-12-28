@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, test } from "vitest";
 
-const css = readFileSync(new URL("../../app/slide.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../../app/slide.css", import.meta.url), "utf8").replace(
+  /\/\*[\s\S]*?\*\//g,
+  "",
+);
 
 const normalize = (selector: string) => selector.replace(/\s+/g, " ").trim();
 
@@ -33,6 +36,10 @@ const bodyFor = (selector: string) =>
 
 const IMAGE_ONLY =
   ".slide.wide:not(:has(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, table)):has(img)";
+const TEXT_SLIDE = ".slide.wide:has(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, table)";
+const WIDE_SVG = '.slide.wide img:where(:is([src*=".svg" i], [src^="data:image/svg" i]))';
+const TEXT_SLIDE_IMG = `${TEXT_SLIDE} .slide-body img`;
+const TEXT_SLIDE_IMAGE_WRAPPER = `${TEXT_SLIDE} .slide-body :is(figure, blockquote, p:has(> img:only-child)):has(img)`;
 
 describe("wide layout", () => {
   test("narrows the side padding of a wide slide", () => {
@@ -41,6 +48,24 @@ describe("wide layout", () => {
 
   test("lets an image in a wide slide grow taller", () => {
     expect(bodyFor(".slide.wide img")).toContain("max-height: 60cqh;");
+  });
+
+  test("sizes an SVG in a wide slide by its ratio instead of a fixed height", () => {
+    expect(bodyFor(WIDE_SVG)).toContain("height: auto;");
+    expect(bodyFor(WIDE_SVG)).toContain("max-height: 60cqh;");
+    expect(bodyFor(WIDE_SVG)).not.toMatch(/(?:^|\n)\s*height:\s*60cqh;/);
+  });
+
+  test("lets an image shrink to fit the remaining space beside text", () => {
+    expect(bodyFor(TEXT_SLIDE_IMG)).toContain("flex: 0 1 auto;");
+    expect(bodyFor(TEXT_SLIDE_IMG)).toContain("min-height: 0;");
+  });
+
+  test("lets image wrappers shrink to fit the remaining space beside text", () => {
+    expect(bodyFor(TEXT_SLIDE_IMAGE_WRAPPER)).toContain("display: flex;");
+    expect(bodyFor(TEXT_SLIDE_IMAGE_WRAPPER)).toContain("flex-direction: column;");
+    expect(bodyFor(TEXT_SLIDE_IMAGE_WRAPPER)).toContain("flex: 0 1 auto;");
+    expect(bodyFor(TEXT_SLIDE_IMAGE_WRAPPER)).toContain("min-height: 0;");
   });
 
   test("gives an image-only wide slide slimmer padding", () => {
