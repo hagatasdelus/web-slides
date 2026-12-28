@@ -483,12 +483,34 @@ test("keeps the image top visible when a wide image-only caption wraps to three 
   expect(result.visible).toBe(true);
 });
 
-test("keeps the SVG and text inside a wide slide at every viewport", async ({ page }) => {
+test("keeps images and text inside a wide slide at every viewport", async ({ page }) => {
   const viewports = [
     { width: 1280, height: 720 },
     { width: 1920, height: 1080 },
     { width: 2560, height: 1440 },
     { width: 3808, height: 2076 },
+  ];
+  const heading = "<h2>ターミナルの UI は「設定ファイル」そのもの</h2>";
+  const text = `<ul>
+    <li>見た目・操作・振る舞いのすべてが設定に書ける → 不満があればすぐ設定を書き換えられる</li>
+    <li>だから「使う」と「直す」を同じ場所で行える</li>
+  </ul>`;
+  const caption = `<figcaption><span>ターミナルエミュレータは GUI の中で CLI を表示・操作するソフト。設定ファイルが表示もキー操作も決める。</span></figcaption>`;
+  const scenarios = [
+    { name: "bare svg", html: `${heading}<img src="/images/sample.svg" alt="">${text}` },
+    {
+      name: "captioned svg",
+      html: `${heading}<figure><img src="/images/sample.svg" alt="">${caption}</figure>${text}`,
+    },
+    {
+      name: "nested svg in blockquote",
+      html: `${heading}<blockquote><p>引用の説明文</p><p><img src="/images/sample.svg" alt=""></p></blockquote>${text}`,
+    },
+    { name: "bare raster image", html: `${heading}<img src="__RASTER__" alt="">${text}` },
+    {
+      name: "captioned raster image",
+      html: `${heading}<figure><img src="__RASTER__" alt="">${caption}</figure>${text}`,
+    },
   ];
 
   for (const viewport of viewports) {
@@ -497,48 +519,54 @@ test("keeps the SVG and text inside a wide slide at every viewport", async ({ pa
     await expect(page.locator('html[data-client="ready"]')).toBeAttached();
     await page.evaluate(() => document.fonts.ready);
 
-    const overflow = await page.evaluate(async () => {
-      const slide = document.querySelector(".slide.active");
-      const body = slide?.querySelector(".slide-body");
-      if (slide === null || slide === undefined || body === null || body === undefined) {
-        throw new Error("the active slide is missing");
-      }
-      slide.className = "slide active wide";
-      body.innerHTML = `
-        <h2>ターミナルの UI は「設定ファイル」そのもの</h2>
-        <img src="/images/sample.svg" alt="">
-        <ul>
-          <li>見た目・操作・振る舞いのすべてが設定に書ける → 不満があればすぐ設定を書き換えられる</li>
-          <li>だから「使う」と「直す」を同じ場所で行える</li>
-        </ul>
-      `;
-      const img = body.querySelector("img");
-      if (img === null) {
-        throw new Error("the injected image is missing");
-      }
-      if (!img.complete) {
-        const { promise, resolve, reject } = Promise.withResolvers<void>();
-        img.addEventListener("load", () => resolve(), { once: true });
-        img.addEventListener("error", () => reject(new Error("the image failed to load")), {
-          once: true,
-        });
-        await promise;
-      }
-      await img.decode();
-      const { promise: nextFrame, resolve: resolveFrame } = Promise.withResolvers<void>();
-      requestAnimationFrame(() => requestAnimationFrame(() => resolveFrame()));
-      await nextFrame;
-      const bodyRect = body.getBoundingClientRect();
-      const lastRect = body.lastElementChild?.getBoundingClientRect();
-      return {
-        body: body.scrollHeight - body.clientHeight,
-        last: lastRect ? lastRect.bottom - bodyRect.bottom : null,
-      };
-    });
+    for (const scenario of scenarios) {
+      const overflow = await page.evaluate(
+        async ({ html }) => {
+          const slide = document.querySelector(".slide.active");
+          const body = slide?.querySelector(".slide-body");
+          if (slide === null || slide === undefined || body === null || body === undefined) {
+            throw new Error("the active slide is missing");
+          }
+          slide.className = "slide active wide";
+          const canvas = document.createElement("canvas");
+          canvas.width = 1600;
+          canvas.height = 1200;
+          canvas.getContext("2d")?.fillRect(0, 0, 1600, 1200);
+          body.innerHTML = html.replace("__RASTER__", canvas.toDataURL());
+          const images = [...body.querySelectorAll("img")];
+          if (images.length === 0) {
+            throw new Error("the injected image is missing");
+          }
+          await Promise.all(
+            images.map(async (img) => {
+              if (!img.complete) {
+                const { promise, resolve, reject } = Promise.withResolvers<void>();
+                img.addEventListener("load", () => resolve(), { once: true });
+                img.addEventListener("error", () => reject(new Error("the image failed to load")), {
+                  once: true,
+                });
+                await promise;
+              }
+              await img.decode();
+            }),
+          );
+          const { promise: nextFrame, resolve: resolveFrame } = Promise.withResolvers<void>();
+          requestAnimationFrame(() => requestAnimationFrame(() => resolveFrame()));
+          await nextFrame;
+          const bodyRect = body.getBoundingClientRect();
+          const lastRect = body.lastElementChild?.getBoundingClientRect();
+          return {
+            body: body.scrollHeight - body.clientHeight,
+            last: lastRect ? lastRect.bottom - bodyRect.bottom : null,
+          };
+        },
+        { html: scenario.html },
+      );
 
-    const label = `${viewport.width}x${viewport.height}`;
-    expect(overflow.body, `${label} body overflow`).toBeLessThanOrEqual(1);
-    expect(overflow.last, `${label} last child overflow`).toBeLessThanOrEqual(1);
+      const label = `${viewport.width}x${viewport.height} ${scenario.name}`;
+      expect(overflow.body, `${label} body overflow`).toBeLessThanOrEqual(1);
+      expect(overflow.last, `${label} last child overflow`).toBeLessThanOrEqual(1);
+    }
   }
 });
 

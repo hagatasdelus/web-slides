@@ -425,9 +425,16 @@ body {
 }
 
 /* Keep the diagram and the text below it inside the slide when the text wraps. */
+.slide.wide:has(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, table) .slide-body img {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
 .slide.wide:has(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, table)
   .slide-body
-  img:is([src*=".svg" i], [src^="data:image/svg" i]) {
+  :is(figure, blockquote, p:has(> img:only-child)):has(img) {
+  display: flex;
+  flex-direction: column;
   flex: 0 1 auto;
   min-height: 0;
 }

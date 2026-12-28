@@ -38,7 +38,8 @@ const IMAGE_ONLY =
   ".slide.wide:not(:has(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, table)):has(img)";
 const TEXT_SLIDE = ".slide.wide:has(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, table)";
 const WIDE_SVG = '.slide.wide img:where(:is([src*=".svg" i], [src^="data:image/svg" i]))';
-const TEXT_SLIDE_SVG = `${TEXT_SLIDE} .slide-body img:is([src*=".svg" i], [src^="data:image/svg" i])`;
+const TEXT_SLIDE_IMG = `${TEXT_SLIDE} .slide-body img`;
+const TEXT_SLIDE_IMAGE_WRAPPER = `${TEXT_SLIDE} .slide-body :is(figure, blockquote, p:has(> img:only-child)):has(img)`;
 
 describe("wide layout", () => {
   test("narrows the side padding of a wide slide", () => {
@@ -55,9 +56,16 @@ describe("wide layout", () => {
     expect(bodyFor(WIDE_SVG)).not.toMatch(/(?:^|\n)\s*height:\s*60cqh;/);
   });
 
-  test("lets an SVG shrink to fit the remaining space beside text", () => {
-    expect(bodyFor(TEXT_SLIDE_SVG)).toContain("flex: 0 1 auto;");
-    expect(bodyFor(TEXT_SLIDE_SVG)).toContain("min-height: 0;");
+  test("lets an image shrink to fit the remaining space beside text", () => {
+    expect(bodyFor(TEXT_SLIDE_IMG)).toContain("flex: 0 1 auto;");
+    expect(bodyFor(TEXT_SLIDE_IMG)).toContain("min-height: 0;");
+  });
+
+  test("lets image wrappers shrink to fit the remaining space beside text", () => {
+    expect(bodyFor(TEXT_SLIDE_IMAGE_WRAPPER)).toContain("display: flex;");
+    expect(bodyFor(TEXT_SLIDE_IMAGE_WRAPPER)).toContain("flex-direction: column;");
+    expect(bodyFor(TEXT_SLIDE_IMAGE_WRAPPER)).toContain("flex: 0 1 auto;");
+    expect(bodyFor(TEXT_SLIDE_IMAGE_WRAPPER)).toContain("min-height: 0;");
   });
 
   test("gives an image-only wide slide slimmer padding", () => {
