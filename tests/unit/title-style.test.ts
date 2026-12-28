@@ -141,6 +141,7 @@ describe("title slide typography", () => {
     for (const selector of [".slide-body h1", ".slide-body h2", ".slide-body h3"]) {
       expect(bodyFor(selector)).toContain("word-break: auto-phrase;");
       expect(bodyFor(selector)).toContain("line-break: strict;");
+      expect(bodyFor(selector)).toContain("overflow-wrap: anywhere;");
     }
   });
 
@@ -158,6 +159,7 @@ describe("title slide typography", () => {
     expect(bodyFor(".slide.title .title-heading")).toContain("text-wrap: balance;");
     expect(bodyFor(".slide.title .title-heading")).toContain("word-break: auto-phrase;");
     expect(bodyFor(".slide.title .title-heading")).toContain("line-break: strict;");
+    expect(bodyFor(".slide.title .title-heading")).toContain("overflow-wrap: anywhere;");
   });
 
   test("puts a lone author in the description position", () => {
