@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, test } from "vitest";
 
-const css = readFileSync(new URL("../../app/slide.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../../app/slide.css", import.meta.url), "utf8").replace(
+  /\/\*[\s\S]*?\*\//g,
+  "",
+);
 
 const bodiesFor = (selector: string) =>
   [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
@@ -137,6 +140,7 @@ describe("title slide typography", () => {
   test("breaks slide headings at phrase boundaries", () => {
     for (const selector of [".slide-body h1", ".slide-body h2", ".slide-body h3"]) {
       expect(bodyFor(selector)).toContain("word-break: auto-phrase;");
+      expect(bodyFor(selector)).toContain("line-break: strict;");
     }
   });
 
@@ -153,6 +157,7 @@ describe("title slide typography", () => {
   test("balances the title lines when it wraps", () => {
     expect(bodyFor(".slide.title .title-heading")).toContain("text-wrap: balance;");
     expect(bodyFor(".slide.title .title-heading")).toContain("word-break: auto-phrase;");
+    expect(bodyFor(".slide.title .title-heading")).toContain("line-break: strict;");
   });
 
   test("puts a lone author in the description position", () => {

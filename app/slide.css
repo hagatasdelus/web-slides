@@ -141,6 +141,7 @@ body {
   line-height: 1.25;
   margin: 0;
   letter-spacing: -0.01em;
+  line-break: strict;
   word-break: auto-phrase;
 }
 
@@ -335,6 +336,7 @@ body {
   font-weight: 800;
   line-height: 1.2;
   text-wrap: balance;
+  line-break: strict;
   word-break: auto-phrase;
 }
 
