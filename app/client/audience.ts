@@ -29,6 +29,20 @@ type Gesture = {
   cancelled: boolean;
 };
 
+const actionName = (
+  value: string | undefined,
+): "telop" | "speech" | "light-table" | "help" | undefined => {
+  switch (value) {
+    case "telop":
+    case "speech":
+    case "light-table":
+    case "help":
+      return value;
+    default:
+      return undefined;
+  }
+};
+
 export function mountAudience(deck: HTMLElement): void {
   const slug = deck.dataset.deck ?? "";
   const slides = [...deck.querySelectorAll<HTMLElement>(".slide")];
@@ -36,7 +50,20 @@ export function mountAudience(deck: HTMLElement): void {
   const counter = document.querySelector<HTMLElement>("[data-counter]");
   const progress = document.querySelector<HTMLElement>("[data-progress]");
   const telopElement = document.querySelector<HTMLElement>(".telop");
+  const actionBar = document.querySelector<HTMLElement>("body > main.stage > .mobile-actions");
+  const actionButton = (name: "telop" | "speech" | "light-table" | "help") =>
+    actionBar?.querySelector<HTMLButtonElement>(`button[data-action="${name}"]`) ?? null;
+  let telopButton = actionButton("telop");
+  const speechButton = actionButton("speech");
+  const lightTableButton = actionButton("light-table");
+  const helpButton = actionButton("help");
+  const telopEnabled = document.documentElement.dataset.telop === "true";
   const gg = createGgDetector();
+
+  if (!telopEnabled) {
+    telopButton?.remove();
+    telopButton = null;
+  }
 
   document.addEventListener("focusin", () => gg.reset());
   document.addEventListener("focusout", () => gg.reset());
@@ -45,8 +72,29 @@ export function mountAudience(deck: HTMLElement): void {
   const dot = createDot(deck);
   const timer = mountTimer(slug, [...document.querySelectorAll<HTMLElement>("[data-timer]")]);
   let page = Number(deck.dataset.page ?? 1);
+  let telopOn = telopEnabled;
+  let lightTableOpen = false;
   let voiceOn = false;
   let start: Gesture | undefined;
+
+  const paintActions = () => {
+    if (telopButton !== null) {
+      telopButton.setAttribute("aria-pressed", String(telopOn));
+      telopButton.disabled = lightTableOpen;
+    }
+    if (speechButton !== null) {
+      speechButton.setAttribute("aria-pressed", String(voiceOn));
+      speechButton.disabled = lightTableOpen;
+    }
+    if (lightTableButton !== null) {
+      lightTableButton.setAttribute("aria-pressed", String(lightTableOpen));
+    }
+    if (helpButton !== null) {
+      helpButton.disabled = lightTableOpen;
+    }
+  };
+
+  paintActions();
 
   const activeSlide = () => slides.find((slide) => Number(slide.dataset.page) === page);
 
@@ -106,10 +154,15 @@ export function mountAudience(deck: HTMLElement): void {
 
   const lightTable = createLightTable({
     slides,
-    background: document.querySelector<HTMLElement>(".stage") ?? deck,
+    background: deck,
+    container: deck.parentElement ?? document.body,
     current: () => page,
     onJump: (target) => show(target),
     onOpen: () => speech.stop(),
+    onChange: (open) => {
+      lightTableOpen = open;
+      paintActions();
+    },
   });
 
   const sync = createSync({
@@ -122,9 +175,17 @@ export function mountAudience(deck: HTMLElement): void {
     },
   });
 
-  const telopEnabled = document.documentElement.dataset.telop === "true";
   const telopScript =
     telopElement === null ? undefined : createTelop(slug, telopElement, telopEnabled);
+
+  void telopScript?.then((telop) => {
+    if (telop === undefined) {
+      telopButton?.remove();
+      return;
+    }
+    telopOn = telop.isVisible();
+    paintActions();
+  });
 
   const playVoice = async (target: number) => {
     const telop = await telopScript;
@@ -138,6 +199,7 @@ export function mountAudience(deck: HTMLElement): void {
 
   const toggleVoice = () => {
     voiceOn = !voiceOn;
+    paintActions();
     if (!voiceOn) {
       speech.stop();
       void telopScript?.then((telop) => telop?.update({ rate: 1 }));
@@ -162,7 +224,14 @@ export function mountAudience(deck: HTMLElement): void {
         lightTable.toggle();
         return true;
       case "telop":
-        void telopScript?.then((telop) => telop?.toggle());
+        void telopScript?.then((telop) => {
+          if (telop === undefined) {
+            return;
+          }
+          telop.toggle();
+          telopOn = telop.isVisible();
+          paintActions();
+        });
         return true;
       case "speech":
         toggleVoice();
@@ -174,6 +243,19 @@ export function mountAudience(deck: HTMLElement): void {
         return intent !== "none";
     }
   };
+
+  actionBar?.addEventListener("click", (event) => {
+    const button =
+      event.target instanceof Element
+        ? event.target.closest<HTMLButtonElement>("button[data-action]")
+        : null;
+    const name = actionName(button?.dataset.action);
+    if (name === undefined || (lightTableOpen && name !== "light-table")) {
+      return;
+    }
+    gg.reset();
+    handle(name);
+  });
 
   document.addEventListener("fullscreenchange", () => {
     if (document.fullscreenElement === null) {

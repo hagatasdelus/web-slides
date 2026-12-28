@@ -2,6 +2,7 @@ import { parseTelopScript, telopDurationSeconds, telopSpeed } from "../lib/telop
 
 export type Telop = {
   toggle(): void;
+  isVisible(): boolean;
   update(next: { page?: number; rate?: number }): void;
   text(): string;
 };
@@ -132,6 +133,9 @@ export async function createTelop(
       }
       visible = !visible;
       render(false);
+    },
+    isVisible() {
+      return visible;
     },
     update(next) {
       const pageChanged = next.page !== undefined && next.page !== page;

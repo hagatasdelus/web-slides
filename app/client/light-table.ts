@@ -1,9 +1,11 @@
 export type LightTableOptions = {
   slides: HTMLElement[];
   background: HTMLElement;
+  container?: HTMLElement;
   current(): number;
   onJump(page: number): void;
   onOpen?(): void;
+  onChange?(open: boolean): void;
 };
 
 export type LightTable = {
@@ -18,18 +20,24 @@ export type LightTable = {
 export function createLightTable({
   slides,
   background,
+  container,
   current,
   onJump,
   onOpen,
+  onChange,
 }: LightTableOptions): LightTable {
   let overlay: HTMLElement | undefined;
   let previousFocus: HTMLElement | undefined;
 
   const close = () => {
-    overlay?.remove();
+    if (overlay === undefined) {
+      return;
+    }
+    overlay.remove();
     overlay = undefined;
     background.inert = false;
     previousFocus?.focus();
+    onChange?.(false);
   };
 
   const markCurrent = () => {
@@ -92,8 +100,9 @@ export function createLightTable({
     overlay.append(grid);
     markCurrent();
     overlay.addEventListener("keydown", keepFocusInside);
-    document.body.append(overlay);
+    (container ?? document.body).append(overlay);
     background.inert = true;
+    onChange?.(true);
     const target =
       grid.querySelector<HTMLElement>('[data-current="true"]') ??
       grid.querySelector<HTMLElement>("button");

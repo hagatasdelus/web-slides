@@ -1,5 +1,9 @@
 import { HelpDialog } from "../components/help-dialog.tsx";
-import { PresentationHud, PresentationProgress } from "../components/presentation-chrome.tsx";
+import {
+  MobileActions,
+  PresentationHud,
+  PresentationProgress,
+} from "../components/presentation-chrome.tsx";
 import { Shell } from "../components/shell.tsx";
 import type { DeckEntry } from "../lib/decks.ts";
 import { renderDeckBody } from "../lib/render-deck.ts";
@@ -35,6 +39,7 @@ export function renderDeckPage(
         </div>
         <PresentationHud entry={entry} page={page} />
         <PresentationProgress entry={entry} page={page} />
+        <MobileActions telop={entry.frontmatter.telop} />
         <button class="vertical-toggle" data-vertical-toggle type="button" aria-pressed="false">
           縦読み
         </button>

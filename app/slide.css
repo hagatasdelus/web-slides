@@ -529,14 +529,10 @@ html[data-theme="dark"] .code-highlight .shiki span {
   font-variant-numeric: tabular-nums;
 }
 
-body > main.stage > .vertical-toggle {
-  display: none;
-  position: fixed;
-  top: max(0.75rem, env(safe-area-inset-top));
-  right: max(0.75rem, env(safe-area-inset-right));
-  z-index: 4;
+body > main.stage > .vertical-toggle,
+body > main.stage > .mobile-actions button {
   align-items: center;
-  padding: 0.45rem 0.8rem;
+  padding: 0.4rem 0.7rem;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--line);
@@ -547,13 +543,46 @@ body > main.stage > .vertical-toggle {
   cursor: pointer;
 }
 
+body > main.stage > .vertical-toggle {
+  display: none;
+  position: fixed;
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: max(0.75rem, env(safe-area-inset-right));
+  z-index: 4;
+}
+
 @media (pointer: coarse) and (hover: none) and (orientation: portrait) {
   body > main.stage > .vertical-toggle {
     display: inline-flex;
   }
 }
 
-body > main.stage > .vertical-toggle[aria-pressed="true"] {
+body > main.stage > .mobile-actions {
+  display: none;
+  position: fixed;
+  left: max(0.75rem, env(safe-area-inset-left));
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  z-index: 11;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: calc(100vw - 1.5rem);
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+}
+
+@media (pointer: coarse) and (hover: none) {
+  body > main.stage > .mobile-actions {
+    display: flex;
+  }
+}
+
+body > main.stage > .mobile-actions button[disabled] {
+  opacity: 0.4;
+}
+
+body > main.stage > .vertical-toggle[aria-pressed="true"],
+body > main.stage > .mobile-actions button[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--bg);

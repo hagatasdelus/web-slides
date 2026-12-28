@@ -14,5 +14,7 @@ export function focusOf(target: EventTarget | null): FocusLike {
     isButton: element !== null && element.closest(".code-copy") !== null,
     isVerticalToggle:
       element !== null && element.closest("body > main.stage > .vertical-toggle") !== null,
+    isActionButton:
+      element !== null && element.closest("body > main.stage > .mobile-actions button") !== null,
   };
 }
