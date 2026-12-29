@@ -34,7 +34,7 @@ test("renders a full-width bold band above the stage", async ({ page }) => {
   expect(metrics.fontSize).toBeCloseTo(25.92, 1);
   expect(metrics.height).toBeCloseTo(metrics.fontSize * 2.1, 1);
   expect(metrics.weight).toBe("700");
-  expect(metrics.background).toBe("rgb(250, 250, 250)");
+  expect(metrics.background).toBe("rgba(250, 250, 250, 0.85)");
   expect(metrics.opacity).toBe("1");
   expect(metrics.color).toBe("rgba(17, 17, 17, 0.85)");
   expect(metrics.lineColor).toBe("rgba(17, 17, 17, 0.85)");
