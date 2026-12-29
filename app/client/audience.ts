@@ -29,14 +29,10 @@ type Gesture = {
   cancelled: boolean;
 };
 
-const actionName = (
-  value: string | undefined,
-): "telop" | "speech" | "light-table" | "help" | undefined => {
+const actionName = (value: string | undefined): "telop" | "speech" | undefined => {
   switch (value) {
     case "telop":
     case "speech":
-    case "light-table":
-    case "help":
       return value;
     default:
       return undefined;
@@ -51,12 +47,10 @@ export function mountAudience(deck: HTMLElement): void {
   const progress = document.querySelector<HTMLElement>("[data-progress]");
   const telopElement = document.querySelector<HTMLElement>(".telop");
   const actionBar = document.querySelector<HTMLElement>("body > main.stage > .mobile-actions");
-  const actionButton = (name: "telop" | "speech" | "light-table" | "help") =>
+  const actionButton = (name: "telop" | "speech") =>
     actionBar?.querySelector<HTMLButtonElement>(`button[data-action="${name}"]`) ?? null;
   let telopButton = actionButton("telop");
   const speechButton = actionButton("speech");
-  const lightTableButton = actionButton("light-table");
-  const helpButton = actionButton("help");
   const telopEnabled = document.documentElement.dataset.telop === "true";
   const gg = createGgDetector();
 
@@ -85,12 +79,6 @@ export function mountAudience(deck: HTMLElement): void {
     if (speechButton !== null) {
       speechButton.setAttribute("aria-pressed", String(voiceOn));
       speechButton.disabled = lightTableOpen;
-    }
-    if (lightTableButton !== null) {
-      lightTableButton.setAttribute("aria-pressed", String(lightTableOpen));
-    }
-    if (helpButton !== null) {
-      helpButton.disabled = lightTableOpen;
     }
   };
 
@@ -250,7 +238,7 @@ export function mountAudience(deck: HTMLElement): void {
         ? event.target.closest<HTMLButtonElement>("button[data-action]")
         : null;
     const name = actionName(button?.dataset.action);
-    if (name === undefined || (lightTableOpen && name !== "light-table")) {
+    if (name === undefined || lightTableOpen) {
       return;
     }
     gg.reset();

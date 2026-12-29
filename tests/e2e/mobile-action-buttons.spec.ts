@@ -7,7 +7,7 @@ import { speechLog, stubSpeech } from "./tts-fakes.ts";
 const portrait = { width: 390, height: 844 };
 const landscape = { width: 844, height: 390 };
 
-const action = (page: Page, name: "telop" | "speech" | "light-table" | "help") =>
+const action = (page: Page, name: string) =>
   page.locator(`.mobile-actions [data-action="${name}"]`);
 
 test("keeps the action bar hidden on desktop windows, including narrow ones", async ({ page }) => {
@@ -16,10 +16,12 @@ test("keeps the action bar hidden on desktop windows, including narrow ones", as
 
   await expect(page.locator(".mobile-actions")).toHaveCount(1);
   await expect(page.locator(".mobile-actions")).toBeHidden();
-  for (const name of ["telop", "speech", "light-table", "help"] as const) {
+  for (const name of ["telop", "speech"] as const) {
     await expect(action(page, name)).toHaveCount(1);
     await expect(action(page, name)).toBeHidden();
   }
+  await expect(action(page, "light-table")).toHaveCount(0);
+  await expect(action(page, "help")).toHaveCount(0);
 
   await page.setViewportSize(portrait);
   await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
@@ -36,12 +38,17 @@ test.describe("on a phone in portrait", () => {
     await expect(page.locator(".mobile-actions")).toBeVisible();
     await expect(action(page, "telop")).toBeVisible();
     await expect(action(page, "speech")).toBeVisible();
-    await expect(action(page, "light-table")).toBeVisible();
+    await expect(action(page, "light-table")).toHaveCount(0);
+    await expect(action(page, "help")).toHaveCount(0);
+    await expect(action(page, "telop")).toHaveText("telop");
+    await expect(action(page, "speech")).toHaveText("speech");
     await expect(action(page, "telop")).toHaveAttribute("aria-pressed", "true");
     await expect(action(page, "speech")).toHaveAttribute("aria-pressed", "false");
 
+    await expect(page.locator(".vertical-toggle")).toHaveText("Scroll");
     await page.locator(".vertical-toggle").click();
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
+    await expect(page.locator(".vertical-toggle")).toHaveText("Slide");
     await expect(page.locator(".telop")).toBeVisible();
 
     await action(page, "telop").click();
@@ -103,36 +110,23 @@ test.describe("on a phone in landscape", () => {
     expect(await activePage(page)).toBe(2);
   });
 
-  test("opens and closes the light table from the action bar like o", async ({ page }) => {
+  test("keeps the light table and help keyboard-only", async ({ page }) => {
     await openPresenter(page, "/demo/2/");
 
-    await action(page, "light-table").click();
-    await expect(page.locator(".light-table")).toBeVisible();
-    await expect(action(page, "light-table")).toHaveAttribute("aria-pressed", "true");
-    expect(await activePage(page)).toBe(2);
-
-    await action(page, "light-table").click();
-    await expect(page.locator(".light-table")).toHaveCount(0);
-    await expect(action(page, "light-table")).toHaveAttribute("aria-pressed", "false");
-    expect(await activePage(page)).toBe(2);
+    await expect(page.locator(".mobile-actions button")).toHaveCount(2);
+    await expect(action(page, "light-table")).toHaveCount(0);
+    await expect(action(page, "help")).toHaveCount(0);
+    await expect(page.locator(".vertical-toggle")).toHaveText("Slide");
 
     await page.keyboard.press("o");
     await expect(page.locator(".light-table")).toBeVisible();
-    await expect(action(page, "light-table")).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("o");
     await expect(page.locator(".light-table")).toHaveCount(0);
-  });
 
-  test("opens the help dialog from the action bar", async ({ page }) => {
-    await openPresenter(page, "/demo/2/");
-
-    await action(page, "help").click();
+    await page.keyboard.press("?");
     await expect(page.locator("dialog.help")).toBeVisible();
-    expect(await activePage(page)).toBe(2);
-
-    await page.locator("dialog.help").getByRole("button", { name: "閉じる" }).click();
+    await page.keyboard.press("?");
     await expect(page.locator("dialog.help")).toBeHidden();
-    expect(await activePage(page)).toBe(2);
   });
 
   test("omits the telop button on a deck without the telop flag", async ({ page }) => {
@@ -150,6 +144,7 @@ test.describe("on a phone in landscape", () => {
     await expect(page.locator("html")).toHaveAttribute("data-telop", "false");
     await expect(action(page, "telop")).toHaveCount(0);
     await expect(action(page, "speech")).toBeVisible();
-    await expect(action(page, "light-table")).toBeVisible();
+    await expect(action(page, "light-table")).toHaveCount(0);
+    await expect(action(page, "help")).toHaveCount(0);
   });
 });

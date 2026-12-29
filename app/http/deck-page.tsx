@@ -41,7 +41,7 @@ export function renderDeckPage(
         <PresentationProgress entry={entry} page={page} />
         <MobileActions telop={entry.frontmatter.telop} />
         <button class="vertical-toggle" data-vertical-toggle type="button" aria-pressed="false">
-          縦読み
+          Scroll
         </button>
         <HelpDialog />
       </main>

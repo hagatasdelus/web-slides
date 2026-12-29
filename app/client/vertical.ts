@@ -21,6 +21,9 @@ export function followVerticalMode(
     });
     document.documentElement.dataset.vertical = String(vertical);
     toggle?.setAttribute("aria-pressed", String(vertical));
+    if (toggle !== null) {
+      toggle.textContent = vertical ? "Scroll" : "Slide";
+    }
     if (last !== vertical) {
       last = vertical;
       onChange?.(vertical);
