@@ -3,9 +3,6 @@
 :root {
   --font-sans: -apple-system, "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
   --font-display: "Toppan Bunkyu Midashi Gothic", "凸版文久見出しゴシック", var(--font-sans);
-  --font-serif:
-    "Iowan Old Style", "Palatino Linotype", Palatino, "Hiragino Mincho ProN", "Yu Mincho",
-    "Noto Serif JP", Georgia, serif;
   --font-mono: "SF Mono Square", ui-monospace, monospace, var(--font-sans);
   --slide-body-fluid: 2.6cqi;
   --caption-max-width-ratio: 1.1;
@@ -538,17 +535,17 @@ body > main.stage > .mobile-actions button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: 1.55rem;
-  min-inline-size: 1.55rem;
-  padding: 0.28rem 0.72rem;
-  border: 1px solid color-mix(in oklab, var(--fg) 22%, transparent);
-  border-radius: 0.4rem;
-  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  inline-size: 3.5rem;
+  block-size: 1.3rem;
+  padding: 0 0.25rem;
+  border: 1px solid color-mix(in oklab, var(--fg) 20%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
   color: var(--muted);
-  font-family: var(--font-serif);
-  font-size: 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   font-weight: 400;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   line-height: 1.2;
   cursor: pointer;
   transition:
@@ -603,7 +600,7 @@ body > main.stage > .mobile-actions {
   body > main.stage > .vertical-toggle:hover,
   body > main.stage > .mobile-actions button:not([disabled], [aria-pressed="true"]):hover {
     border-color: color-mix(in oklab, var(--fg) 42%, transparent);
-    background: color-mix(in srgb, var(--bg) 68%, transparent);
+    background: color-mix(in srgb, var(--bg) 48%, transparent);
     color: var(--fg);
   }
 }
@@ -626,7 +623,7 @@ body > main.stage > .mobile-actions button[disabled] {
 body > main.stage > .vertical-toggle[aria-pressed="true"],
 body > main.stage > .mobile-actions button[aria-pressed="true"] {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
   color: var(--fg);
 }
 

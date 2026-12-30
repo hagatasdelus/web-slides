@@ -31,7 +31,10 @@ test("keeps the action bar hidden on desktop windows, including narrow ones", as
 test.describe("on a phone in portrait", () => {
   test.use({ viewport: portrait, hasTouch: true, isMobile: true });
 
-  test("draws the controls in serif with an outlined pressed state", async ({ page }) => {
+  test("draws monospace controls with translucent backgrounds and an accent outline", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await openPresenter(page, "/demo/2/");
 
     const styles = await page
@@ -58,6 +61,9 @@ test.describe("on a phone in portrait", () => {
             pressed: button.getAttribute("aria-pressed") === "true",
             family: style.fontFamily,
             backgroundAlpha: alphaOf(style.backgroundColor),
+            backdropFilter: style.backdropFilter,
+            borderRadius: style.borderRadius,
+            borderWidth: Number.parseFloat(style.borderWidth),
             border: style.borderColor,
             accent,
           };
@@ -66,15 +72,47 @@ test.describe("on a phone in portrait", () => {
 
     expect(styles).toHaveLength(3);
     for (const style of styles) {
-      expect(style.family.endsWith(", serif")).toBe(true);
+      expect(style.family).toContain("SF Mono Square");
+      expect(style.backdropFilter).toBe("none");
+      expect(style.borderRadius).toBe("999px");
     }
 
     const pressed = styles.filter((style) => style.pressed);
     expect(pressed).toHaveLength(2);
     for (const style of pressed) {
       expect(style.border).toBe(style.accent);
-      expect(style.backgroundAlpha).toBeLessThan(1);
+      expect(style.borderWidth).toBe(1);
+      expect(style.backgroundAlpha).toBeLessThan(0.6);
     }
+  });
+
+  test("keeps every control the same size across labels and modes without clipping", async ({
+    page,
+  }) => {
+    await openPresenter(page, "/demo/2/");
+    const controls = page.locator(".mobile-actions button, .vertical-toggle");
+    const initial = await controls.evaluateAll((buttons) =>
+      buttons.map((button) => ({
+        width: Math.round(button.getBoundingClientRect().width),
+        height: Math.round(button.getBoundingClientRect().height),
+        fits: button.scrollWidth <= button.clientWidth,
+      })),
+    );
+    expect(initial).toHaveLength(3);
+    expect(new Set(initial.map(({ width, height }) => `${width}x${height}`)).size).toBe(1);
+    expect(initial.every(({ fits }) => fits)).toBe(true);
+
+    await page.locator(".vertical-toggle").click();
+    await expect(page.locator(".vertical-toggle")).toHaveText("Slide");
+    const toggled = await controls.evaluateAll((buttons) =>
+      buttons.map((button) => ({
+        width: Math.round(button.getBoundingClientRect().width),
+        height: Math.round(button.getBoundingClientRect().height),
+        fits: button.scrollWidth <= button.clientWidth,
+      })),
+    );
+    expect(new Set(toggled.map(({ width, height }) => `${width}x${height}`)).size).toBe(1);
+    expect(toggled).toEqual(initial);
   });
 
   test("keeps the action bar visible in vertical mode and toggles the telop", async ({ page }) => {
