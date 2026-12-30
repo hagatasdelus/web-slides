@@ -107,6 +107,32 @@ describe("layout markers", () => {
     });
   });
 
+  test("accepts a left layout marker", () => {
+    expect(parseMarkerLines(["::left::"])).toEqual({
+      ok: true,
+      marker: { layout: "left", style: {} },
+    });
+    expect(parseMarkerLines(["::left bg=#111::"])).toEqual({
+      ok: true,
+      marker: { layout: "left", style: { bg: "#111" } },
+    });
+  });
+
+  test("rejects left combined with another layout", () => {
+    expect(parseMarkerLines(["::left::", "::center::"])).toMatchObject({
+      ok: false,
+      error: "::left:: cannot be combined with ::center::",
+    });
+    expect(parseMarkerLines(["::center::", "::left::"])).toMatchObject({
+      ok: false,
+      error: "::center:: cannot be combined with ::left::",
+    });
+    expect(parseMarkerLines(["::left center::"])).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("cannot be combined"),
+    });
+  });
+
   test("reads a wide layout with style attributes", () => {
     expect(parseMarkerLines(["::wide bg=#111::"])).toEqual({
       ok: true,

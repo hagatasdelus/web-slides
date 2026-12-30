@@ -134,9 +134,10 @@ export function parseDeck(rawSource: string): ParsedDeck {
     if (!parsed.ok) {
       throw new DeckParseError(`page ${raw.page}: ${parsed.error}`);
     }
-    if (parsed.marker.layout === "right" && !raw.content.some(isAsideNode)) {
+    const layout = parsed.marker.layout;
+    if ((layout === "left" || layout === "right") && !raw.content.some(isAsideNode)) {
       throw new DeckParseError(
-        `page ${raw.page}: ::right:: requires an image or an embedded post (or an iframe) on the page`,
+        `page ${raw.page}: ::${layout}:: requires an image or an embedded post (or an iframe) on the page`,
       );
     }
     for (const post of collectPosts(raw.content)) {

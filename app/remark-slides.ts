@@ -25,8 +25,11 @@ export const remarkSlides: Plugin<[], Root> = () => (tree, file) => {
       ? splitPages(body, source).map((page): RootContent => {
           const marker = parseMarkerLines(page.markerLines);
           const cleaned = extractEsm(page.content, hoisted);
+          const layout = marker.ok ? marker.marker.layout : undefined;
           const content =
-            marker.ok && marker.marker.layout === "right" ? withAside(cleaned) : cleaned;
+            layout === "left" || layout === "right"
+              ? withAside(cleaned, layout === "left")
+              : cleaned;
 
           return jsxFlowElement(SLIDE_COMPONENT, [attribute("page", String(page.page))], content);
         })
@@ -93,15 +96,15 @@ function exportNode(statement: string): RootContent {
   } as RootContent;
 }
 
-function withAside(content: RootContent[]): RootContent[] {
+function withAside(content: RootContent[], asideFirst: boolean): RootContent[] {
   const { content: rest, aside } = takeAside(content);
 
   if (aside === undefined) {
     return content;
   }
 
-  return [
-    jsxFlowElement("div", [attribute("class", MAIN_CLASS)], rest),
-    jsxFlowElement("div", [attribute("class", ASIDE_CLASS)], [aside]),
-  ];
+  const main = jsxFlowElement("div", [attribute("class", MAIN_CLASS)], rest);
+  const asideColumn = jsxFlowElement("div", [attribute("class", ASIDE_CLASS)], [aside]);
+
+  return asideFirst ? [asideColumn, main] : [main, asideColumn];
 }

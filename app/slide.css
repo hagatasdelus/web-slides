@@ -386,14 +386,14 @@ body {
   text-align: center;
 }
 
-.slide.right .slide-body {
+.slide:is(.left, .right) .slide-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   column-gap: 2em;
 }
 
-.slide.right .slide-main {
+.slide:is(.left, .right) .slide-main {
   display: flex;
   flex-direction: column;
   gap: 0.7em;
@@ -401,7 +401,7 @@ body {
   container-type: inline-size;
 }
 
-.slide.right .slide-aside {
+.slide:is(.left, .right) .slide-aside {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -409,7 +409,7 @@ body {
   container-type: inline-size;
 }
 
-.slide.right .slide-aside img {
+.slide:is(.left, .right) .slide-aside img {
   width: 100cqi;
   max-width: 100cqi;
   height: auto;
@@ -1140,6 +1140,7 @@ html[data-vertical="true"]
   max-height: none;
 }
 
+html[data-vertical="true"] .deck .slide.left .slide-aside img,
 html[data-vertical="true"] .deck .slide.right .slide-aside img {
   width: 100cqi;
   max-width: 100cqi;
@@ -1151,9 +1152,15 @@ html[data-vertical="true"] .deck .code-block pre {
   max-height: none;
 }
 
+html[data-vertical="true"] .deck .slide.left .slide-body,
+html[data-vertical="true"] .deck .slide.left .slide-main,
 html[data-vertical="true"] .deck .slide.right .slide-body,
 html[data-vertical="true"] .deck .slide.right .slide-main {
   display: block;
+}
+
+html[data-vertical="true"] .deck .slide.left .slide-aside {
+  margin-bottom: 0.7em;
 }
 
 html[data-vertical="true"] .deck .slide.right .slide-aside {
