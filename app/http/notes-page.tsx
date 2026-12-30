@@ -19,6 +19,7 @@ export function renderNotesPage(entry: DeckEntry, page: number): string {
     <Shell
       title={`${entry.frontmatter.title} ノート | ${page} / ${total}`}
       theme={entry.frontmatter.theme}
+      telop={entry.frontmatter.telop}
     >
       <main
         class="notes"

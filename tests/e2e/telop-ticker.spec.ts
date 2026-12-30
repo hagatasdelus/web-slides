@@ -1,4 +1,67 @@
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "./fixtures.ts";
+
+const mockTelop = async (page: Page, deck: string, pageNumber: number) => {
+  await page.route(`**/telop/${deck}.json`, (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ [String(pageNumber)]: "内容とテロップの重なりを確認するテロップ" }),
+    }),
+  );
+};
+
+const waitForSettledSlide = async (page: Page) => {
+  await expect(page.locator('html[data-client="ready"]')).toBeAttached();
+  await expect(page.locator(".telop")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(async () => {
+    const slide = document.querySelector<HTMLElement>(".slide.active");
+    await Promise.all((slide?.getAnimations() ?? []).map((animation) => animation.finished));
+  });
+};
+
+const measureAgainstChrome = (page: Page) =>
+  page.evaluate(() => {
+    const slide = document.querySelector<HTMLElement>(".slide.active");
+    const body = slide?.querySelector<HTMLElement>(".slide-body");
+    const telop = document.querySelector<HTMLElement>(".telop");
+    const hud = document.querySelector<HTMLElement>(".hud");
+    const progress = document.querySelector<HTMLElement>(".progress");
+    if (
+      slide === null ||
+      body === null ||
+      body === undefined ||
+      telop === null ||
+      hud === null ||
+      progress === null
+    ) {
+      throw new Error("the active slide or presentation chrome is missing");
+    }
+    const children = [...body.children].map((child) => child.getBoundingClientRect());
+    return {
+      telopBottom: telop.getBoundingClientRect().bottom,
+      contentTop: Math.min(...children.map((rect) => rect.top)),
+      bodyScrollHeight: body.scrollHeight,
+      bodyClientHeight: body.clientHeight,
+      bodyBottom: body.getBoundingClientRect().bottom,
+      hudTop: hud.getBoundingClientRect().top,
+      progressTop: progress.getBoundingClientRect().top,
+    };
+  });
+
+const expectContentClearOfChrome = async (page: Page, label: string) => {
+  const metrics = await measureAgainstChrome(page);
+  expect(metrics.contentTop, `${label} content starts below the telop`).toBeGreaterThanOrEqual(
+    metrics.telopBottom - 1,
+  );
+  expect(metrics.bodyScrollHeight, `${label} body is not clipped`).toBeLessThanOrEqual(
+    metrics.bodyClientHeight + 1,
+  );
+  expect(metrics.bodyBottom, `${label} body ends above the bottom chrome`).toBeLessThanOrEqual(
+    Math.min(metrics.hudTop, metrics.progressTop) + 1,
+  );
+};
 
 test("renders a full-width bold band above the stage", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -95,3 +158,59 @@ test("keeps a long script on one line instead of clipping it", async ({ page }) 
   expect(line.whiteSpace).toBe("nowrap");
   expect(line.height).toBeLessThan(line.fontSize * 1.6);
 });
+
+test.describe("on a phone held sideways", () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+
+  test("keeps dense slide content clear of the telop and bottom chrome", async ({ page }) => {
+    await mockTelop(page, "demo", 6);
+    await page.goto("/demo/6/");
+    await waitForSettledSlide(page);
+    await expectContentClearOfChrome(page, "demo page 6");
+
+    await mockTelop(page, "long-demo", 2);
+    await page.goto("/long-demo/2/");
+    await waitForSettledSlide(page);
+    await expectContentClearOfChrome(page, "long-demo page 2");
+  });
+});
+
+test.describe("on a phone held upright in horizontal mode", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("keeps dense slide content clear of the telop and bottom chrome", async ({ page }) => {
+    await mockTelop(page, "demo", 6);
+    await page.goto("/demo/6/");
+    await expect(page.locator('html[data-client="ready"]')).toBeAttached();
+    await page.locator(".vertical-toggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
+    await waitForSettledSlide(page);
+    await expectContentClearOfChrome(page, "demo page 6");
+
+    await mockTelop(page, "long-demo", 2);
+    await page.goto("/long-demo/2/");
+    await expect(page.locator('html[data-client="ready"]')).toBeAttached();
+    await page.locator(".vertical-toggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
+    await waitForSettledSlide(page);
+    await expectContentClearOfChrome(page, "long-demo page 2");
+  });
+});
+
+for (const viewport of [
+  { width: 1280, height: 720 },
+  { width: 1024, height: 768 },
+]) {
+  test(`keeps dense slide content clear of the telop and bottom chrome at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await mockTelop(page, "long-demo", 2);
+    await page.goto("/long-demo/2/");
+    await waitForSettledSlide(page);
+    await expectContentClearOfChrome(
+      page,
+      `long-demo page 2 at ${viewport.width}x${viewport.height}`,
+    );
+  });
+}
