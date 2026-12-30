@@ -39,10 +39,15 @@ export function renderDeckPage(
         </div>
         <PresentationHud entry={entry} page={page} />
         <PresentationProgress entry={entry} page={page} />
-        <MobileActions telop={entry.frontmatter.telop} />
-        <button class="vertical-toggle" data-vertical-toggle type="button" aria-pressed="false">
+        <button
+          class="vertical-toggle"
+          data-vertical-toggle
+          type="button"
+          aria-label="Scroll から Slide に切り替える"
+        >
           Scroll
         </button>
+        <MobileActions telop={entry.frontmatter.telop} />
         <HelpDialog />
       </main>
     </Shell>

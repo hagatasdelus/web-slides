@@ -58,13 +58,16 @@ test("keeps a narrow desktop window in horizontal slides", async ({ page }) => {
 test.describe("on a phone in portrait", () => {
   test.use({ viewport: portrait, hasTouch: true, isMobile: true });
 
-  test("starts vertical with the toggle pressed", async ({ page }) => {
+  test("starts vertical and labels the toggle with the current mode", async ({ page }) => {
     await page.goto("/demo/2/");
     await expect(page.locator('[data-client="ready"]')).toBeAttached();
 
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
-    await expect(page.locator(".vertical-toggle")).toBeVisible();
-    await expect(page.locator(".vertical-toggle")).toHaveAttribute("aria-pressed", "true");
+    const toggle = page.locator(".vertical-toggle");
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveText("Scroll");
+    await expect(toggle).toHaveAttribute("aria-label", "Scroll から Slide に切り替える");
+    await expect(toggle).not.toHaveAttribute("aria-pressed");
   });
 
   test("activates the toggle with Space without changing the page", async ({ page }) => {
@@ -76,7 +79,8 @@ test.describe("on a phone in portrait", () => {
     await page.keyboard.press("Space");
 
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle).toHaveText("Slide");
+    await expect(toggle).toHaveAttribute("aria-label", "Slide から Scroll に切り替える");
     await expect(page.locator(".deck")).toHaveAttribute("data-page", "2");
   });
 
@@ -89,7 +93,8 @@ test.describe("on a phone in portrait", () => {
     await page.keyboard.press("Enter");
 
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle).toHaveText("Slide");
+    await expect(toggle).toHaveAttribute("aria-label", "Slide から Scroll に切り替える");
     await expect(page.locator(".deck")).toHaveAttribute("data-page", "2");
   });
 
@@ -151,8 +156,9 @@ test.describe("on a phone in portrait", () => {
     const real = page.locator("body > main.stage > .vertical-toggle");
     const decoy = page.locator(".deck .vertical-toggle");
     await expect(decoy).toHaveCount(1);
-    await expect(real).toHaveAttribute("aria-pressed", "true");
-    await expect(decoy).not.toHaveAttribute("aria-pressed");
+    await expect(real).toHaveText("Scroll");
+    await expect(real).toHaveAttribute("aria-label", "Scroll から Slide に切り替える");
+    await expect(decoy).not.toHaveAttribute("aria-label");
 
     await decoy.focus();
     await page.keyboard.press("Space");
@@ -162,7 +168,8 @@ test.describe("on a phone in portrait", () => {
     await real.click();
 
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
-    await expect(real).toHaveAttribute("aria-pressed", "false");
+    await expect(real).toHaveText("Slide");
+    await expect(real).toHaveAttribute("aria-label", "Slide から Scroll に切り替える");
   });
 
   test("ignores a touch that began before switching to horizontal", async ({ page }) => {
@@ -218,7 +225,8 @@ test.describe("on a phone in portrait", () => {
     await toggle.click();
 
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle).toHaveText("Slide");
+    await expect(toggle).toHaveAttribute("aria-label", "Slide から Scroll に切り替える");
     const released = await colors();
     expect(released).toEqual(pressed);
     await expect(page.locator(".hud")).toBeVisible();
@@ -238,7 +246,8 @@ test.describe("on a phone in portrait", () => {
 
     await toggle.click();
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(toggle).toHaveText("Scroll");
+    await expect(toggle).toHaveAttribute("aria-label", "Scroll から Slide に切り替える");
     await expect(page.locator(".slide:not(.active)").first()).toBeVisible();
   });
 });

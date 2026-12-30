@@ -96,6 +96,7 @@ test.describe("on a phone in portrait", () => {
       expect(style.paddingRight).toBe("8px");
       expect(style.backdropFilter).toBe("none");
       expect(style.borderRadius).toBe("999px");
+      expect(style.backgroundAlpha).toBeLessThan(1);
     }
 
     const pressed = styles.filter((style) => style.pressed);
@@ -170,6 +171,20 @@ test.describe("on a phone in portrait", () => {
     expect(slideBox.y).toBeGreaterThan(portrait.height / 2);
   });
 
+  test("tabs through the controls in their visual order", async ({ page }) => {
+    await openPresenter(page, "/demo/2/");
+    const toggle = page.locator(".vertical-toggle");
+    await toggle.focus();
+    await page.keyboard.press("Space");
+    await expect(toggle).toHaveText("Slide");
+    await expect(page.locator(".mobile-actions")).toBeVisible();
+
+    await page.keyboard.press("Tab");
+    await expect(action(page, "telop")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(action(page, "speech")).toBeFocused();
+  });
+
   test("keeps the mode toggle neutral with white text in both modes", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openPresenter(page, "/demo/2/");
@@ -185,7 +200,7 @@ test.describe("on a phone in portrait", () => {
         probe.remove();
         const style = getComputedStyle(button);
         return {
-          pressed: button.getAttribute("aria-pressed") === "true",
+          pressed: button.getAttribute("aria-pressed"),
           color: style.color,
           border: style.borderColor,
           background: style.backgroundColor,
@@ -195,14 +210,14 @@ test.describe("on a phone in portrait", () => {
       });
 
     const scroll = await colors();
-    expect(scroll.pressed).toBe(true);
+    expect(scroll.pressed).toBeNull();
     expect(scroll.color).toBe(scroll.foreground);
     expect(scroll.border).not.toBe(scroll.accent);
 
     await toggle.click();
     await expect(toggle).toHaveText("Slide");
     const slide = await colors();
-    expect(slide.pressed).toBe(false);
+    expect(slide.pressed).toBeNull();
     expect(slide.color).toBe(slide.foreground);
     expect(slide.border).toBe(scroll.border);
     expect(slide.background).toBe(scroll.background);
@@ -220,12 +235,18 @@ test.describe("on a phone in portrait", () => {
     await expect(action(page, "telop")).toHaveText("Telop");
     await expect(action(page, "speech")).toHaveText("Speech");
     await expect(page.locator(".vertical-toggle")).toHaveText("Scroll");
-    await expect(page.locator(".vertical-toggle")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".vertical-toggle")).toHaveAttribute(
+      "aria-label",
+      "Scroll から Slide に切り替える",
+    );
 
     await page.locator(".vertical-toggle").click();
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
     await expect(page.locator(".vertical-toggle")).toHaveText("Slide");
-    await expect(page.locator(".vertical-toggle")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".vertical-toggle")).toHaveAttribute(
+      "aria-label",
+      "Slide から Scroll に切り替える",
+    );
     await expect(page.locator(".mobile-actions")).toBeVisible();
     await expect(action(page, "telop")).toBeVisible();
     await expect(action(page, "speech")).toBeVisible();
@@ -247,6 +268,10 @@ test.describe("on a phone in portrait", () => {
 
     await page.locator(".vertical-toggle").click();
     await expect(page.locator(".vertical-toggle")).toHaveText("Scroll");
+    await expect(page.locator(".vertical-toggle")).toHaveAttribute(
+      "aria-label",
+      "Scroll から Slide に切り替える",
+    );
     await expect(page.locator(".mobile-actions")).toBeHidden();
   });
 });
@@ -296,6 +321,44 @@ test.describe("on a phone in landscape", () => {
     await page.keyboard.press("v");
     await expect(action(page, "speech")).toHaveAttribute("aria-pressed", "true");
     expect(await activePage(page)).toBe(2);
+  });
+
+  test("restores focus to the action button after closing the light table", async ({ page }) => {
+    await openPresenter(page, "/demo/2/");
+    const telop = action(page, "telop");
+    await telop.focus();
+    await page.keyboard.press("o");
+    await expect(page.locator(".light-table")).toBeVisible();
+    await expect(telop).toBeDisabled();
+
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".light-table")).toHaveCount(0);
+    await expect(telop).toBeEnabled();
+    await expect(telop).toBeFocused();
+  });
+
+  test("keeps the light table above the action bar", async ({ page }) => {
+    await openPresenter(page, "/demo/2/");
+    const box = await action(page, "telop").boundingBox();
+    if (box === null) {
+      throw new Error("expected the telop button to be laid out");
+    }
+
+    await page.keyboard.press("o");
+    await expect(page.locator(".light-table")).toBeVisible();
+    const topmost = await page.evaluate(
+      ({ x, y }) => {
+        const target = document.elementFromPoint(x, y);
+        return {
+          inLightTable: target?.closest(".light-table") !== null,
+          inActions: target?.closest(".mobile-actions") !== null,
+        };
+      },
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    );
+
+    expect(topmost.inLightTable).toBe(true);
+    expect(topmost.inActions).toBe(false);
   });
 
   test("keeps the light table and help keyboard-only", async ({ page }) => {

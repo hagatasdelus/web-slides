@@ -583,7 +583,7 @@ body > main.stage > .mobile-actions {
   position: fixed;
   left: var(--mobile-control-left);
   bottom: var(--mobile-control-bottom);
-  z-index: 11;
+  z-index: 9;
   align-items: center;
   gap: var(--mobile-control-gap);
   max-width: calc(100vw - 1.5rem);

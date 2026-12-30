@@ -20,9 +20,12 @@ export function followVerticalMode(
       horizontal,
     });
     document.documentElement.dataset.vertical = String(vertical);
-    toggle?.setAttribute("aria-pressed", String(vertical));
     if (toggle !== null) {
       toggle.textContent = vertical ? "Scroll" : "Slide";
+      toggle.setAttribute(
+        "aria-label",
+        vertical ? "Scroll から Slide に切り替える" : "Slide から Scroll に切り替える",
+      );
     }
     if (last !== vertical) {
       last = vertical;

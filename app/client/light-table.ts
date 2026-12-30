@@ -36,8 +36,8 @@ export function createLightTable({
     overlay.remove();
     overlay = undefined;
     background.inert = false;
-    previousFocus?.focus();
     onChange?.(false);
+    previousFocus?.focus();
   };
 
   const markCurrent = () => {
