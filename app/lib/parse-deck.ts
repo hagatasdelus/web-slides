@@ -136,9 +136,8 @@ export function parseDeck(rawSource: string): ParsedDeck {
     }
     const layout = parsed.marker.layout;
     if ((layout === "left" || layout === "right") && !raw.content.some(isAsideNode)) {
-      const iframeNote = layout === "right" ? " (or an iframe)" : "";
       throw new DeckParseError(
-        `page ${raw.page}: ::${layout}:: requires an image or an embedded post${iframeNote} on the page`,
+        `page ${raw.page}: ::${layout}:: requires an image or an embedded post (or an iframe) on the page`,
       );
     }
     for (const post of collectPosts(raw.content)) {

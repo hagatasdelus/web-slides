@@ -78,7 +78,7 @@ describe("validateRouteSources", () => {
     const broken = "---\ntitle: デモ\nslide: true\n---\n\n::left::\n\n# 画像なし\n";
 
     expect(() => validateRouteSources({ "app/routes/broken.mdx": broken })).toThrow(
-      /::left:: requires an image or an embedded post on the page/,
+      /::left:: requires an image or an embedded post \(or an iframe\) on the page/,
     );
   });
 
