@@ -204,18 +204,23 @@ test.describe("on a phone in portrait", () => {
     await expect(page.locator('[data-client="ready"]')).toBeAttached();
 
     const toggle = page.locator(".vertical-toggle");
-    const pressedBackground = await toggle.evaluate(
-      (element) => getComputedStyle(element).backgroundColor,
-    );
+    const colors = () =>
+      toggle.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          background: style.backgroundColor,
+          border: style.borderColor,
+          color: style.color,
+        };
+      });
+    const pressed = await colors();
 
     await toggle.click();
 
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
-    const releasedBackground = await toggle.evaluate(
-      (element) => getComputedStyle(element).backgroundColor,
-    );
-    expect(releasedBackground).not.toBe(pressedBackground);
+    const released = await colors();
+    expect(released).toEqual(pressed);
     await expect(page.locator(".hud")).toBeVisible();
     await expect(page.locator(".slide:not(.active)").first()).toBeHidden();
 

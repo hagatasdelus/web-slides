@@ -41,11 +41,11 @@ export function MobileActions({ telop }: { telop: boolean }) {
     <div class="mobile-actions" data-mobile-actions role="group" aria-label="発表操作">
       {telop ? (
         <button type="button" data-action="telop" aria-pressed="true">
-          telop
+          Telop
         </button>
       ) : null}
       <button type="button" data-action="speech" aria-pressed="false">
-        speech
+        Speech
       </button>
     </div>
   );

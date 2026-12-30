@@ -31,11 +31,15 @@ test("keeps the action bar hidden on desktop windows, including narrow ones", as
 test.describe("on a phone in portrait", () => {
   test.use({ viewport: portrait, hasTouch: true, isMobile: true });
 
-  test("draws monospace controls with translucent backgrounds and an accent outline", async ({
+  test("draws sans-serif controls with translucent backgrounds and an accent outline", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openPresenter(page, "/demo/2/");
+    await expect(page.locator(".mobile-actions")).toBeHidden();
+    await page.locator(".vertical-toggle").click();
+    await expect(page.locator(".vertical-toggle")).toHaveText("Slide");
+    await expect(page.locator(".mobile-actions")).toBeVisible();
 
     const styles = await page
       .locator(".mobile-actions button, .vertical-toggle")
@@ -45,6 +49,7 @@ test.describe("on a phone in portrait", () => {
         document.body.append(probe);
         const accent = getComputedStyle(probe).color;
         probe.remove();
+        const bodyFamily = getComputedStyle(document.body).fontFamily;
 
         const alphaOf = (color: string) => {
           const slash = /\/\s*([\d.]+)\)/.exec(color);
@@ -60,11 +65,20 @@ test.describe("on a phone in portrait", () => {
           return {
             pressed: button.getAttribute("aria-pressed") === "true",
             family: style.fontFamily,
+            bodyFamily,
+            weight: style.fontWeight,
+            strokeWidth: style.getPropertyValue("-webkit-text-stroke-width"),
+            letterSpacing: style.letterSpacing,
+            paddingTop: style.paddingTop,
+            paddingBottom: style.paddingBottom,
+            paddingLeft: style.paddingLeft,
+            paddingRight: style.paddingRight,
             backgroundAlpha: alphaOf(style.backgroundColor),
             backdropFilter: style.backdropFilter,
             borderRadius: style.borderRadius,
             borderWidth: Number.parseFloat(style.borderWidth),
             border: style.borderColor,
+            color: style.color,
             accent,
           };
         });
@@ -72,15 +86,23 @@ test.describe("on a phone in portrait", () => {
 
     expect(styles).toHaveLength(3);
     for (const style of styles) {
-      expect(style.family).toContain("SF Mono Square");
+      expect(style.family).toBe(style.bodyFamily);
+      expect(style.weight).toBe("600");
+      expect(style.strokeWidth).toBe("0px");
+      expect(style.letterSpacing).toBe("normal");
+      expect(style.paddingTop).toBe("4px");
+      expect(style.paddingBottom).toBe("4px");
+      expect(style.paddingLeft).toBe("8px");
+      expect(style.paddingRight).toBe("8px");
       expect(style.backdropFilter).toBe("none");
       expect(style.borderRadius).toBe("999px");
     }
 
     const pressed = styles.filter((style) => style.pressed);
-    expect(pressed).toHaveLength(2);
+    expect(pressed).toHaveLength(1);
     for (const style of pressed) {
       expect(style.border).toBe(style.accent);
+      expect(style.color).toBe(style.accent);
       expect(style.borderWidth).toBe(1);
       expect(style.backgroundAlpha).toBeLessThan(0.6);
     }
@@ -91,48 +113,126 @@ test.describe("on a phone in portrait", () => {
   }) => {
     await openPresenter(page, "/demo/2/");
     const controls = page.locator(".mobile-actions button, .vertical-toggle");
-    const initial = await controls.evaluateAll((buttons) =>
-      buttons.map((button) => ({
-        width: Math.round(button.getBoundingClientRect().width),
-        height: Math.round(button.getBoundingClientRect().height),
-        fits: button.scrollWidth <= button.clientWidth,
-      })),
-    );
-    expect(initial).toHaveLength(3);
-    expect(new Set(initial.map(({ width, height }) => `${width}x${height}`)).size).toBe(1);
-    expect(initial.every(({ fits }) => fits)).toBe(true);
+    const measure = () =>
+      controls.evaluateAll((buttons) =>
+        buttons
+          .filter((button) => button.getClientRects().length > 0)
+          .map((button) => ({
+            text: button.textContent?.trim() ?? "",
+            width: Math.round(button.getBoundingClientRect().width),
+            height: Math.round(button.getBoundingClientRect().height),
+            fits: button.scrollWidth <= button.clientWidth,
+          })),
+      );
+
+    const vertical = await measure();
+    expect(vertical.map(({ text }) => text)).toEqual(["Scroll"]);
 
     await page.locator(".vertical-toggle").click();
     await expect(page.locator(".vertical-toggle")).toHaveText("Slide");
-    const toggled = await controls.evaluateAll((buttons) =>
-      buttons.map((button) => ({
-        width: Math.round(button.getBoundingClientRect().width),
-        height: Math.round(button.getBoundingClientRect().height),
-        fits: button.scrollWidth <= button.clientWidth,
-      })),
-    );
-    expect(new Set(toggled.map(({ width, height }) => `${width}x${height}`)).size).toBe(1);
-    expect(toggled).toEqual(initial);
+    await expect(page.locator(".mobile-actions")).toBeVisible();
+    const slide = await measure();
+    const all = [...vertical, ...slide];
+    expect(all.map(({ text }) => text).sort()).toEqual(["Scroll", "Slide", "Speech", "Telop"]);
+    expect(new Set(all.map(({ width, height }) => `${width}x${height}`)).size).toBe(1);
+    expect(all.every(({ fits }) => fits)).toBe(true);
+    expect(all.every(({ width, height }) => width === 64 && height === 28)).toBe(true);
   });
 
-  test("keeps the action bar visible in vertical mode and toggles the telop", async ({ page }) => {
+  test("places the mode toggle to the left of the action buttons at the bottom left", async ({
+    page,
+  }) => {
+    await openPresenter(page, "/demo/2/");
+    await expect(page.locator(".mobile-actions")).toBeHidden();
+    const toggle = page.locator(".vertical-toggle");
+    const scrollBox = await toggle.boundingBox();
+    if (scrollBox === null) {
+      throw new Error("expected the mode toggle to be laid out");
+    }
+
+    expect(scrollBox.x).toBeLessThan(32);
+    expect(scrollBox.y).toBeGreaterThan(portrait.height / 2);
+
+    await toggle.click();
+    await expect(toggle).toHaveText("Slide");
+    await expect(page.locator(".mobile-actions")).toBeVisible();
+    const slideBox = await toggle.boundingBox();
+    const telopBox = await action(page, "telop").boundingBox();
+    const speechBox = await action(page, "speech").boundingBox();
+    if (slideBox === null || telopBox === null || speechBox === null) {
+      throw new Error("expected the mobile controls to be laid out");
+    }
+
+    expect(Math.abs(slideBox.y - telopBox.y)).toBeLessThanOrEqual(1);
+    expect(slideBox.x + slideBox.width).toBeLessThan(telopBox.x);
+    expect(telopBox.x + telopBox.width).toBeLessThan(speechBox.x);
+    expect(slideBox.x).toBeLessThan(32);
+    expect(slideBox.y).toBeGreaterThan(portrait.height / 2);
+  });
+
+  test("keeps the mode toggle neutral with white text in both modes", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openPresenter(page, "/demo/2/");
+    const toggle = page.locator(".vertical-toggle");
+    const colors = () =>
+      toggle.evaluate((button) => {
+        const probe = document.createElement("span");
+        document.body.append(probe);
+        probe.style.color = "var(--accent)";
+        const accent = getComputedStyle(probe).color;
+        probe.style.color = "var(--fg)";
+        const foreground = getComputedStyle(probe).color;
+        probe.remove();
+        const style = getComputedStyle(button);
+        return {
+          pressed: button.getAttribute("aria-pressed") === "true",
+          color: style.color,
+          border: style.borderColor,
+          background: style.backgroundColor,
+          accent,
+          foreground,
+        };
+      });
+
+    const scroll = await colors();
+    expect(scroll.pressed).toBe(true);
+    expect(scroll.color).toBe(scroll.foreground);
+    expect(scroll.border).not.toBe(scroll.accent);
+
+    await toggle.click();
+    await expect(toggle).toHaveText("Slide");
+    const slide = await colors();
+    expect(slide.pressed).toBe(false);
+    expect(slide.color).toBe(slide.foreground);
+    expect(slide.border).toBe(scroll.border);
+    expect(slide.background).toBe(scroll.background);
+  });
+
+  test("hides the action bar in vertical mode and shows it after switching to slides", async ({
+    page,
+  }) => {
     await openPresenter(page, "/demo/2/");
 
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
-    await expect(page.locator(".mobile-actions")).toBeVisible();
-    await expect(action(page, "telop")).toBeVisible();
-    await expect(action(page, "speech")).toBeVisible();
-    await expect(action(page, "light-table")).toHaveCount(0);
-    await expect(action(page, "help")).toHaveCount(0);
-    await expect(action(page, "telop")).toHaveText("telop");
-    await expect(action(page, "speech")).toHaveText("speech");
-    await expect(action(page, "telop")).toHaveAttribute("aria-pressed", "true");
-    await expect(action(page, "speech")).toHaveAttribute("aria-pressed", "false");
-
+    await expect(page.locator(".mobile-actions")).toBeHidden();
+    await expect(action(page, "telop")).toBeHidden();
+    await expect(action(page, "speech")).toBeHidden();
+    await expect(action(page, "telop")).toHaveText("Telop");
+    await expect(action(page, "speech")).toHaveText("Speech");
     await expect(page.locator(".vertical-toggle")).toHaveText("Scroll");
+    await expect(page.locator(".vertical-toggle")).toHaveAttribute("aria-pressed", "true");
+
     await page.locator(".vertical-toggle").click();
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "false");
     await expect(page.locator(".vertical-toggle")).toHaveText("Slide");
+    await expect(page.locator(".vertical-toggle")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".mobile-actions")).toBeVisible();
+    await expect(action(page, "telop")).toBeVisible();
+    await expect(action(page, "speech")).toBeVisible();
+    await expect(action(page, "telop")).toHaveText("Telop");
+    await expect(action(page, "speech")).toHaveText("Speech");
+    await expect(action(page, "telop")).toHaveAttribute("aria-pressed", "true");
+    await expect(action(page, "speech")).toHaveAttribute("aria-pressed", "false");
     await expect(page.locator(".telop")).toBeVisible();
 
     await action(page, "telop").click();
@@ -144,6 +244,10 @@ test.describe("on a phone in portrait", () => {
     await expect(page.locator(".telop")).toBeVisible();
     await expect(action(page, "telop")).toHaveAttribute("aria-pressed", "true");
     expect(await activePage(page)).toBe(2);
+
+    await page.locator(".vertical-toggle").click();
+    await expect(page.locator(".vertical-toggle")).toHaveText("Scroll");
+    await expect(page.locator(".mobile-actions")).toBeHidden();
   });
 });
 

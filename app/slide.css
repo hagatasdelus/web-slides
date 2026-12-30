@@ -529,23 +529,30 @@ html[data-theme="dark"] .code-highlight .shiki span {
   font-variant-numeric: tabular-nums;
 }
 
+body > main.stage {
+  --mobile-control-width: 4rem;
+  --mobile-control-height: 1.75rem;
+  --mobile-control-gap: 0.45rem;
+  --mobile-control-left: max(0.75rem, env(safe-area-inset-left));
+  --mobile-control-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
 body > main.stage > .vertical-toggle,
 body > main.stage > .mobile-actions button {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 3.5rem;
-  block-size: 1.3rem;
-  padding: 0 0.25rem;
+  inline-size: var(--mobile-control-width);
+  block-size: var(--mobile-control-height);
+  padding: 0.25rem 0.5rem;
   border: 1px solid color-mix(in oklab, var(--fg) 20%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--bg) 60%, transparent);
   color: var(--muted);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.75rem;
-  font-weight: 400;
-  letter-spacing: 0.05em;
+  font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
   transition:
@@ -565,25 +572,20 @@ body > main.stage > .mobile-actions button::before {
 body > main.stage > .vertical-toggle {
   display: none;
   position: fixed;
-  top: max(0.75rem, env(safe-area-inset-top));
-  right: max(0.75rem, env(safe-area-inset-right));
+  left: var(--mobile-control-left);
+  bottom: var(--mobile-control-bottom);
   z-index: 4;
-}
-
-@media (pointer: coarse) and (hover: none) and (orientation: portrait) {
-  body > main.stage > .vertical-toggle {
-    display: inline-flex;
-  }
+  color: var(--fg);
 }
 
 body > main.stage > .mobile-actions {
   display: none;
   position: fixed;
-  left: max(0.75rem, env(safe-area-inset-left));
-  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  left: var(--mobile-control-left);
+  bottom: var(--mobile-control-bottom);
   z-index: 11;
   align-items: center;
-  gap: 0.45rem;
+  gap: var(--mobile-control-gap);
   max-width: calc(100vw - 1.5rem);
   margin: 0;
   padding: 0;
@@ -593,6 +595,22 @@ body > main.stage > .mobile-actions {
 @media (pointer: coarse) and (hover: none) {
   body > main.stage > .mobile-actions {
     display: flex;
+  }
+}
+
+html[data-vertical="true"] body > main.stage > .mobile-actions {
+  display: none;
+}
+
+@media (pointer: coarse) and (hover: none) and (orientation: portrait) {
+  body > main.stage > .vertical-toggle {
+    display: inline-flex;
+  }
+
+  body > main.stage > .mobile-actions {
+    left: calc(
+      var(--mobile-control-left) + var(--mobile-control-width) + var(--mobile-control-gap)
+    );
   }
 }
 
@@ -620,11 +638,10 @@ body > main.stage > .mobile-actions button[disabled] {
   opacity: 0.4;
 }
 
-body > main.stage > .vertical-toggle[aria-pressed="true"],
 body > main.stage > .mobile-actions button[aria-pressed="true"] {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--bg) 45%, transparent);
-  color: var(--fg);
+  color: var(--accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
