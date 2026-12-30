@@ -135,6 +135,9 @@ html:not([data-vertical="true"]) .stage:has(> .telop:not([hidden])) {
   max-height: 100%;
   overflow: auto;
   scrollbar-width: none;
+}
+
+.stage .slide-body {
   zoom: var(--slide-fit, 1);
 }
 
@@ -840,8 +843,8 @@ body > main.stage > .vertical-toggle[aria-pressed="true"] {
 }
 
 /* Matches the 2.1 × 3.6vh telop band as a fraction of the slide height. */
-html[data-telop="true"] .notes-preview .slide,
-html[data-telop="true"] .light-table-frame .slide {
+html[data-telop="true"] .notes-preview.deck .slide,
+html[data-telop="true"] .light-table .light-table-frame .slide {
   padding-top: max(6cqh, 7.56cqh);
 }
 

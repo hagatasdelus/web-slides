@@ -39,6 +39,9 @@ const measureAgainstChrome = (page: Page) =>
       throw new Error("the active slide or presentation chrome is missing");
     }
     const children = [...body.children].map((child) => child.getBoundingClientRect());
+    if (children.length === 0) {
+      throw new Error("the active slide has no content");
+    }
     return {
       telopBottom: telop.getBoundingClientRect().bottom,
       contentTop: Math.min(...children.map((rect) => rect.top)),
@@ -214,3 +217,28 @@ for (const viewport of [
     );
   });
 }
+
+test("refits when content grows after the slide has been fitted", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 260 });
+  await mockTelop(page, "demo", 1);
+  await page.goto("/demo/1/");
+  await waitForSettledSlide(page);
+
+  const slide = page.locator(".slide.active");
+  const fit = () =>
+    slide.evaluate((element) =>
+      Number((element as HTMLElement).style.getPropertyValue("--slide-fit") || "1"),
+    );
+  await expect.poll(fit).toBeLessThan(1);
+  const before = await fit();
+
+  await slide.locator(".title-heading").evaluate((element) => {
+    element.textContent = (element.textContent ?? "").repeat(4);
+  });
+  await expect.poll(fit).toBeLessThan(before);
+
+  const overflow = await slide
+    .locator(".slide-body")
+    .evaluate((element) => element.scrollHeight - element.clientHeight);
+  expect(overflow).toBeLessThanOrEqual(1);
+});

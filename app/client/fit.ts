@@ -83,8 +83,12 @@ export function mountSlideFit(deck: HTMLElement): void {
   for (const slide of slides) {
     observer.observe(slide);
     const body = slide.querySelector<HTMLElement>(".slide-body");
-    if (body !== null) {
-      observer.observe(body);
+    if (body === null) {
+      continue;
+    }
+    observer.observe(body);
+    for (const child of body.children) {
+      observer.observe(child);
     }
   }
 }
