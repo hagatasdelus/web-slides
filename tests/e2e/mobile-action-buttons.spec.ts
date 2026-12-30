@@ -31,6 +31,52 @@ test("keeps the action bar hidden on desktop windows, including narrow ones", as
 test.describe("on a phone in portrait", () => {
   test.use({ viewport: portrait, hasTouch: true, isMobile: true });
 
+  test("draws the controls in serif with an outlined pressed state", async ({ page }) => {
+    await openPresenter(page, "/demo/2/");
+
+    const styles = await page
+      .locator(".mobile-actions button, .vertical-toggle")
+      .evaluateAll((buttons) => {
+        const probe = document.createElement("span");
+        probe.style.color = "var(--accent)";
+        document.body.append(probe);
+        const accent = getComputedStyle(probe).color;
+        probe.remove();
+
+        const alphaOf = (color: string) => {
+          const slash = /\/\s*([\d.]+)\)/.exec(color);
+          if (slash !== null) {
+            return Number(slash[1]);
+          }
+          const rgba = /rgba\([^)]*,\s*([\d.]+)\)/.exec(color);
+          return rgba === null ? 1 : Number(rgba[1]);
+        };
+
+        return buttons.map((button) => {
+          const style = getComputedStyle(button);
+          return {
+            pressed: button.getAttribute("aria-pressed") === "true",
+            family: style.fontFamily,
+            backgroundAlpha: alphaOf(style.backgroundColor),
+            border: style.borderColor,
+            accent,
+          };
+        });
+      });
+
+    expect(styles).toHaveLength(3);
+    for (const style of styles) {
+      expect(style.family.endsWith(", serif")).toBe(true);
+    }
+
+    const pressed = styles.filter((style) => style.pressed);
+    expect(pressed).toHaveLength(2);
+    for (const style of pressed) {
+      expect(style.border).toBe(style.accent);
+      expect(style.backgroundAlpha).toBeLessThan(1);
+    }
+  });
+
   test("keeps the action bar visible in vertical mode and toggles the telop", async ({ page }) => {
     await openPresenter(page, "/demo/2/");
 
