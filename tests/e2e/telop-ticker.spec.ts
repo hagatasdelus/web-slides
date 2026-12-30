@@ -12,6 +12,8 @@ test("renders a full-width bold band above the stage", async ({ page }) => {
 
   const metrics = await band.evaluate((element) => {
     const style = getComputedStyle(element);
+    const line = element.querySelector<HTMLElement>("[data-telop-line]");
+    const lineStyle = line === null ? null : getComputedStyle(line);
     const rect = element.getBoundingClientRect();
     return {
       top: rect.top,
@@ -21,6 +23,9 @@ test("renders a full-width bold band above the stage", async ({ page }) => {
       weight: style.fontWeight,
       background: style.backgroundColor,
       color: style.color,
+      opacity: style.opacity,
+      lineColor: lineStyle?.color ?? null,
+      lineOpacity: lineStyle?.opacity ?? null,
     };
   });
 
@@ -29,8 +34,11 @@ test("renders a full-width bold band above the stage", async ({ page }) => {
   expect(metrics.fontSize).toBeCloseTo(25.92, 1);
   expect(metrics.height).toBeCloseTo(metrics.fontSize * 2.1, 1);
   expect(metrics.weight).toBe("700");
-  expect(metrics.background).toBe("rgb(250, 250, 250)");
-  expect(metrics.color).toBe("rgb(17, 17, 17)");
+  expect(metrics.background).toBe("rgba(250, 250, 250, 0.85)");
+  expect(metrics.opacity).toBe("1");
+  expect(metrics.color).toBe("rgba(17, 17, 17, 0.85)");
+  expect(metrics.lineColor).toBe("rgba(17, 17, 17, 0.85)");
+  expect(metrics.lineOpacity).toBe("1");
 });
 
 test("scrolls the script from right to left at the constant speed", async ({ page }) => {
