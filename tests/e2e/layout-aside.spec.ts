@@ -26,13 +26,21 @@ const placementOf = (page: Page, pageNumber: number) =>
     const bodyBox = body.getBoundingClientRect();
     const asideBox = aside.getBoundingClientRect();
     const textBox = text.getBoundingClientRect();
+    const imageBox = aside.querySelector("img")?.getBoundingClientRect();
     return {
+      bodyWidth: bodyBox.width,
       asideLeft: asideBox.left,
       asideRight: asideBox.right,
+      asideTop: asideBox.top,
       asideBottom: asideBox.bottom,
+      asideWidth: asideBox.width,
       textLeft: textBox.left,
       textTop: textBox.top,
       textRight: textBox.right,
+      textBottom: textBox.bottom,
+      textWidth: textBox.width,
+      imageWidth: imageBox?.width ?? 0,
+      imageHeight: imageBox?.height ?? 0,
       inside:
         asideBox.top >= bodyBox.top - 1 &&
         asideBox.bottom <= bodyBox.bottom + 1 &&
@@ -66,15 +74,40 @@ for (const viewport of viewports) {
   });
 }
 
-test.describe("left layout on a phone held upright", () => {
+test.describe("aside layouts on a phone held upright", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("stacks the figure above the text", async ({ page }) => {
-    await page.goto("/long-demo/13/");
+  test("stacks an inactive right figure below the text at full width", async ({ page }) => {
+    await page.goto("/demo/");
     await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
+    await expect(page.locator('.slide[data-page="4"]')).not.toHaveClass(/active/);
+
+    const placement = await placementOf(page, 4);
+    expect(placement).toBeDefined();
+    expect(placement?.bodyWidth).toBeGreaterThanOrEqual(320);
+    expect(placement?.textWidth).toBeGreaterThanOrEqual(320);
+    expect(placement?.asideWidth).toBeGreaterThanOrEqual(320);
+    expect(placement?.imageWidth).toBeGreaterThan(0);
+    expect(placement?.imageHeight).toBeGreaterThan(0);
+    expect(placement?.textBottom).toBeLessThanOrEqual((placement?.asideTop ?? 0) + 2);
+    expect(placement?.textLeft).toBeCloseTo(placement?.asideLeft ?? 0, 0);
+  });
+
+  test("stacks an inactive left figure above the text at full width", async ({ page, request }) => {
+    await request.post("/__current-slide", {
+      data: { deck: "long-demo", page: 1, selection: "", pointer: null },
+    });
+    await page.goto("/long-demo/");
+    await expect(page.locator("html")).toHaveAttribute("data-vertical", "true");
+    await expect(page.locator('.slide[data-page="13"]')).not.toHaveClass(/active/);
 
     const placement = await placementOf(page, 13);
     expect(placement).toBeDefined();
+    expect(placement?.bodyWidth).toBeGreaterThanOrEqual(320);
+    expect(placement?.textWidth).toBeGreaterThanOrEqual(320);
+    expect(placement?.asideWidth).toBeGreaterThanOrEqual(320);
+    expect(placement?.imageWidth).toBeGreaterThan(0);
+    expect(placement?.imageHeight).toBeGreaterThan(0);
     expect(placement?.asideBottom).toBeLessThanOrEqual((placement?.textTop ?? 0) + 2);
     expect(placement?.asideLeft).toBeCloseTo(placement?.textLeft ?? 0, 0);
   });
