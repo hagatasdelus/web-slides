@@ -242,3 +242,50 @@ test("refits when content grows after the slide has been fitted", async ({ page 
     .evaluate((element) => element.scrollHeight - element.clientHeight);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+test("reserves the telop band before the script arrives", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  const { promise: gate, resolve } = Promise.withResolvers<void>();
+  await page.route("**/telop/demo.json", async (route) => {
+    await gate;
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ "2": "内容とテロップの重なりを確認するテロップ" }),
+    });
+  });
+  await page.goto("/demo/2/");
+  await expect(page.locator('html[data-client="ready"]')).toBeAttached();
+
+  const paddingTop = () =>
+    page.locator(".slide.active").evaluate((element) => getComputedStyle(element).paddingTop);
+  const before = await paddingTop();
+
+  resolve();
+  await expect(page.locator(".telop")).toBeVisible();
+  expect(await paddingTop()).toBe(before);
+});
+
+test("keeps notes previews aligned with audience padding on pages without telop text", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const fetched = page.waitForResponse("**/telop/demo.json");
+  await page.goto("/demo/1/");
+  await fetched;
+  await expect(page.locator(".telop")).toBeHidden();
+  const audience = await page.locator(".slide.active").evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return Number.parseFloat(getComputedStyle(element).paddingTop) / rect.height;
+  });
+
+  await page.goto("/demo/notes/1/");
+  await expect(page.locator('[data-client="ready"]')).toBeAttached();
+  const preview = await page
+    .locator(".notes-group:not([hidden]) .notes-preview .slide")
+    .first()
+    .evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return Number.parseFloat(getComputedStyle(element).paddingTop) / rect.height;
+    });
+  expect(preview).toBeCloseTo(audience, 3);
+});

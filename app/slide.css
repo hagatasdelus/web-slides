@@ -84,7 +84,7 @@ html:not([data-vertical="true"]) .stage {
   --slide-bottom-padding: max(calc(2.4rem + 0.25rem), 6vh);
 }
 
-html:not([data-vertical="true"]) .stage:has(> .telop:not([hidden])) {
+html[data-telop="true"]:not([data-vertical="true"]) .stage {
   --slide-telop-height: var(--telop-height);
 }
 
