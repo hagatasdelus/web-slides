@@ -51,7 +51,7 @@ test("keeps a narrow desktop window in horizontal slides", async ({ page }) => {
 
   expect(metrics.stagePosition).toBe("fixed");
   expect(metrics.deckDisplay).toBe("block");
-  expect(metrics.hudDisplay).toBe("flex");
+  expect(metrics.hudDisplay).toBe("grid");
   expect(metrics.pageScrollable).toBe(false);
 });
 

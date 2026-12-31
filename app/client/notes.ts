@@ -14,6 +14,8 @@ export function mountNotes(notes: HTMLElement): void {
   const total = Number(notes.dataset.total ?? 1);
   const groups = [...notes.querySelectorAll<HTMLElement>(".notes-group")];
   const counter = notes.querySelector<HTMLElement>("[data-counter]");
+  const currentPage = counter?.querySelector<HTMLElement>("[data-current]") ?? null;
+  const totalPages = counter?.querySelector<HTMLElement>("[data-total]") ?? null;
   const gg = createGgDetector();
 
   document.addEventListener("focusin", () => gg.reset());
@@ -96,8 +98,11 @@ export function mountNotes(notes: HTMLElement): void {
       dot.show(null);
     }
 
-    if (counter !== null) {
-      counter.textContent = `${next} / ${total}`;
+    if (currentPage !== null) {
+      currentPage.textContent = String(next);
+    }
+    if (totalPages !== null) {
+      totalPages.textContent = String(total);
     }
     document.title = document.title.replace(/\d+ \/ \d+$/, `${next} / ${total}`);
     window.history.replaceState(null, "", `/${slug}/notes/${next}/`);

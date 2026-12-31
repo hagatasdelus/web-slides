@@ -45,9 +45,12 @@ export function defineCoreFlow(): void {
 
   test("opens the notes screen", async ({ page }) => {
     await page.goto("/demo/notes/2/");
-    await expect(page.locator("[data-counter]")).toHaveText("2 / 8");
+    await expect(page.locator(".notes-footer [data-counter]")).not.toContainText("/");
+    await expect(page.locator(".notes-footer [data-counter] [data-current]")).toHaveText("2");
+    await expect(page.locator(".notes-footer [data-counter] [data-total]")).toHaveText("8");
 
     await page.keyboard.press("ArrowRight");
-    await expect(page.locator("[data-counter]")).toHaveText("3 / 8");
+    await expect(page.locator(".notes-footer [data-counter] [data-current]")).toHaveText("3");
+    await expect(page.locator(".notes-footer [data-counter] [data-total]")).toHaveText("8");
   });
 }

@@ -1,4 +1,5 @@
 import type { DeckEntry } from "../lib/decks.ts";
+import { PageCounter } from "./page-counter.tsx";
 
 export type PresentationHudProps = {
   entry: DeckEntry;
@@ -8,9 +9,7 @@ export type PresentationHudProps = {
 export function PresentationHud({ entry, page }: PresentationHudProps) {
   return (
     <div class="hud">
-      <span class="hud-counter" data-counter>
-        {page} / {entry.slides.length}
-      </span>
+      <PageCounter page={page} total={entry.slides.length} />
       <time class="hud-timer" data-timer>
         00:00
       </time>

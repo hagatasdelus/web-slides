@@ -1,4 +1,5 @@
 import { HelpDialog } from "../components/help-dialog.tsx";
+import { PageCounter } from "../components/page-counter.tsx";
 import { Shell } from "../components/shell.tsx";
 import type { DeckEntry } from "../lib/decks.ts";
 import { renderNotes } from "../lib/notes.ts";
@@ -37,9 +38,7 @@ export function renderNotesPage(entry: DeckEntry, page: number): string {
           />
         ))}
         <footer class="notes-footer">
-          <span class="notes-counter" data-counter>
-            {page} / {total}
-          </span>
+          <PageCounter page={page} total={total} prefix="notes-page" />
           <time class="notes-timer" data-timer>
             00:00
           </time>

@@ -89,7 +89,7 @@ body {
   inset: 0;
   display: none;
   padding: 6vh 8vw;
-  padding-bottom: 11vh;
+  padding-bottom: max(11vh, calc(3.9rem + 2px));
   container-type: size;
   background: var(--slide-bg, var(--bg));
   color: var(--slide-fg, var(--fg));
@@ -532,24 +532,68 @@ html[data-theme="dark"] .code-highlight .shiki span {
   position: fixed;
   right: 1rem;
   bottom: 0.75rem;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  line-height: 1;
+  display: grid;
+  grid-template-columns: max-content;
+  justify-items: stretch;
+  gap: 0.35rem;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
   color: var(--muted);
-  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
   z-index: 2;
   pointer-events: none;
 }
 
+.hud-counter,
+.notes-page-counter {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45em;
+  font-size: 0.85rem;
+}
+
 .hud-counter {
-  font-size: 0.95rem;
-  font-variant-numeric: tabular-nums;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.hud-current,
+.notes-page-current {
+  color: var(--fg);
+  font-weight: 700;
+}
+
+.hud-total,
+.notes-page-total {
+  position: relative;
+  padding-left: 0.55em;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.hud-total::before,
+.notes-page-total::before {
+  content: "";
+  position: absolute;
+  left: 0.05em;
+  top: 50%;
+  width: 1px;
+  height: 1.05em;
+  background: color-mix(in srgb, var(--muted) 65%, transparent);
+  transform: translateY(-50%) rotate(18deg);
+  transform-origin: center;
 }
 
 .hud-timer {
-  font-size: 0.7rem;
-  font-variant-numeric: tabular-nums;
+  display: block;
+  width: 100%;
+  min-width: 8ch;
+  text-align: right;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
 }
 
 body > main.stage {

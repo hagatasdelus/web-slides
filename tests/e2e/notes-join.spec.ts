@@ -12,7 +12,9 @@ test("a notes screen opened at the first page follows the running slide", async 
 
   await expect(page).toHaveURL(/\/demo\/notes\/5\/?$/, { timeout: 5000 });
   await expect(page.locator('.notes[data-page="5"]')).toBeAttached();
-  await expect(page.locator("[data-counter]").first()).toHaveText("5 / 8");
+  await expect(page.locator(".notes-footer [data-counter]")).not.toContainText("/");
+  await expect(page.locator(".notes-footer [data-counter] [data-current]")).toHaveText("5");
+  await expect(page.locator(".notes-footer [data-counter] [data-total]")).toHaveText("8");
 });
 
 test("a notes screen opened on a later page moves the presentation there", async ({
