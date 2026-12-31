@@ -845,7 +845,14 @@ body > main.stage > .vertical-toggle[aria-pressed="true"] {
 /* Scales the viewport-height telop band to the preview height. */
 html[data-telop="true"] .notes-preview.deck .slide,
 html[data-telop="true"] .light-table .light-table-frame .slide {
-  padding-top: max(6cqh, calc(var(--telop-height) * 100cqh / 100vh));
+  padding-top: max(6cqh, 7.56cqh);
+}
+
+@supports (padding-top: calc(1px * 100cqh / 100vh)) {
+  html[data-telop="true"] .notes-preview.deck .slide,
+  html[data-telop="true"] .light-table .light-table-frame .slide {
+    padding-top: max(6cqh, calc(var(--telop-height) * 100cqh / 100vh));
+  }
 }
 
 .notes-preview .slide {
