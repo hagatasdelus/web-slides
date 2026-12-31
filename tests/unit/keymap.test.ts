@@ -68,6 +68,7 @@ describe("keyboard map", () => {
       insideEditable: false,
       isButton: false,
       isVerticalToggle: false,
+      isActionButton: false,
     };
 
     expect(ignoresKey(base)).toBe(false);
@@ -76,18 +77,24 @@ describe("keyboard map", () => {
     expect(ignoresKey({ ...base, isButton: true })).toBe(true);
   });
 
-  test("leaves Space and Enter to the vertical toggle", () => {
+  test("leaves Space and Enter to chrome buttons", () => {
     const toggle = {
       tagName: "BUTTON",
       isContentEditable: false,
       insideEditable: false,
       isButton: false,
       isVerticalToggle: true,
+      isActionButton: false,
     };
 
     expect(preservesToggleActivation(toggle, " ")).toBe(true);
     expect(preservesToggleActivation(toggle, "Enter")).toBe(true);
     expect(preservesToggleActivation(toggle, "ArrowRight")).toBe(false);
     expect(preservesToggleActivation({ ...toggle, isVerticalToggle: false }, " ")).toBe(false);
+
+    const action = { ...toggle, isVerticalToggle: false, isActionButton: true };
+    expect(preservesToggleActivation(action, " ")).toBe(true);
+    expect(preservesToggleActivation(action, "Enter")).toBe(true);
+    expect(preservesToggleActivation(action, "ArrowRight")).toBe(false);
   });
 });

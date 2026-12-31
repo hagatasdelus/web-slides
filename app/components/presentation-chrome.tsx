@@ -35,3 +35,18 @@ export function PresentationProgress({ entry, page }: PresentationProgressProps)
     />
   );
 }
+
+export function MobileActions({ telop }: { telop: boolean }) {
+  return (
+    <div class="mobile-actions" data-mobile-actions role="group" aria-label="発表操作">
+      {telop ? (
+        <button type="button" data-action="telop" aria-pressed="true">
+          Telop
+        </button>
+      ) : null}
+      <button type="button" data-action="speech" aria-pressed="false">
+        Speech
+      </button>
+    </div>
+  );
+}

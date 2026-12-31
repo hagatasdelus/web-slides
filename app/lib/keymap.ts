@@ -88,10 +88,11 @@ export type FocusLike = {
   insideEditable: boolean;
   isButton: boolean;
   isVerticalToggle: boolean;
+  isActionButton: boolean;
 };
 
 export const preservesToggleActivation = (focus: FocusLike, key: string): boolean =>
-  focus.isVerticalToggle && (key === " " || key === "Enter");
+  (focus.isVerticalToggle || focus.isActionButton) && (key === " " || key === "Enter");
 
 const EDITABLE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 
