@@ -139,7 +139,7 @@ test("reserves the telop band above wide image-only thumbnails", async ({ page }
   await page.goto("/demo/notes/8/");
   await expect(page.locator('[data-client="ready"]')).toBeAttached();
   const ratio = await page
-    .locator(".notes-group:not([hidden]) .notes-preview .slide")
+    .locator(".notes-group:not([hidden]) .notes-preview:not(.notes-preview-next) .slide")
     .evaluate((element) => {
       const rect = element.getBoundingClientRect();
       return Number.parseFloat(getComputedStyle(element).paddingTop) / rect.height;

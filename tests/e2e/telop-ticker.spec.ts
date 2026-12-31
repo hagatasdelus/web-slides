@@ -262,7 +262,12 @@ test("reserves the telop band before the script arrives", async ({ page }) => {
 
   resolve();
   await expect(page.locator(".telop")).toBeVisible();
-  expect(await paddingTop()).toBe(before);
+  const after = await paddingTop();
+  const telopHeight = await page
+    .locator(".telop")
+    .evaluate((element) => element.getBoundingClientRect().height);
+  expect(after).toBe(before);
+  expect(Number.parseFloat(before)).toBeGreaterThanOrEqual(telopHeight - 1);
 });
 
 test("keeps notes previews aligned with audience padding on pages without telop text", async ({
@@ -288,4 +293,39 @@ test("keeps notes previews aligned with audience padding on pages without telop 
       return Number.parseFloat(getComputedStyle(element).paddingTop) / rect.height;
     });
   expect(preview).toBeCloseTo(audience, 3);
+});
+test("keeps a fitted slide stable when zoom changes wrapping", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 185 });
+  await mockTelop(page, "demo", 2);
+  await page.goto("/demo/2/");
+  await waitForSettledSlide(page);
+
+  const slide = page.locator(".slide.active");
+  await slide.locator(".slide-body").evaluate((body) => {
+    body.innerHTML = `<p>${"あ".repeat(130)}</p>`;
+  });
+  await page.setViewportSize({ width: 844, height: 186 });
+  await page.waitForTimeout(30);
+  await page.setViewportSize({ width: 844, height: 185 });
+
+  const fit = () =>
+    slide.evaluate((element) =>
+      Number((element as HTMLElement).style.getPropertyValue("--slide-fit") || "1"),
+    );
+  await expect.poll(fit).toBeLessThan(1);
+  await page.waitForTimeout(100);
+  const samples = await page.evaluate(async () => {
+    const element = document.querySelector<HTMLElement>(".slide.active");
+    const values: number[] = [];
+    for (let index = 0; index < 8; index += 1) {
+      await new Promise(requestAnimationFrame);
+      values.push(Number(element?.style.getPropertyValue("--slide-fit") || "1"));
+    }
+    return values;
+  });
+  expect(new Set(samples).size).toBe(1);
+  expect(samples[0]).toBeLessThan(1);
+
+  await page.setViewportSize({ width: 844, height: 400 });
+  await expect.poll(fit).toBe(1);
 });

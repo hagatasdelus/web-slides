@@ -1,6 +1,7 @@
 import { fitScale } from "../lib/fit.ts";
 
-type FitPlan = { slide: HTMLElement; fit: number };
+type FitPlan = { slide: HTMLElement; fit: number; width?: number; height?: number };
+type FitState = { fit: number; width: number; height: number };
 
 export function mountSlideFit(deck: HTMLElement): void {
   const slides = [...deck.querySelectorAll<HTMLElement>(".slide")];
@@ -8,14 +9,15 @@ export function mountSlideFit(deck: HTMLElement): void {
     return;
   }
 
-  const fits = new WeakMap<HTMLElement, number>();
+  const fits = new WeakMap<HTMLElement, FitState>();
 
-  const apply = (slide: HTMLElement, fit: number) => {
-    fits.set(slide, fit);
+  const apply = (slide: HTMLElement, { fit, width, height }: FitPlan) => {
     if (fit === 1) {
+      fits.delete(slide);
       slide.style.removeProperty("--slide-fit");
       return;
     }
+    fits.set(slide, { fit, width: width ?? 0, height: height ?? 0 });
     slide.style.setProperty("--slide-fit", String(fit));
   };
 
@@ -33,15 +35,16 @@ export function mountSlideFit(deck: HTMLElement): void {
 
     if (vertical) {
       for (const slide of slides) {
-        if ((fits.get(slide) ?? 1) !== 1) {
+        if (fits.has(slide)) {
           plans.push({ slide, fit: 1 });
         }
       }
     } else {
       for (const slide of affected) {
-        const current = fits.get(slide) ?? 1;
+        const previous = fits.get(slide);
+        const current = previous?.fit ?? 1;
         if (!slide.classList.contains("active")) {
-          if (current !== 1) {
+          if (previous !== undefined) {
             plans.push({ slide, fit: 1 });
           }
           continue;
@@ -53,30 +56,38 @@ export function mountSlideFit(deck: HTMLElement): void {
         }
         // Embedded media keeps its own size; fitting the body as well would fight that.
         if (body.querySelector("iframe") !== null) {
-          if (current !== 1) {
+          if (previous !== undefined) {
             plans.push({ slide, fit: 1 });
           }
           continue;
         }
         const slideHeight = slide.clientHeight;
-        if (slideHeight <= 0) {
+        const slideWidth = slide.clientWidth;
+        if (slideHeight <= 0 || slideWidth <= 0) {
           continue;
         }
         const style = getComputedStyle(slide);
-        const available =
+        const height =
           slideHeight -
           Number.parseFloat(style.paddingTop) -
           Number.parseFloat(style.paddingBottom);
+        const width =
+          slideWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
         const content = body.scrollHeight * current;
-        const next = fitScale({ available, content, current });
-        if (next !== current) {
-          plans.push({ slide, fit: next });
+        const next = fitScale({ available: height, content, current });
+        const roomChanged =
+          previous !== undefined &&
+          (Math.abs(width - previous.width) > 0.5 || Math.abs(height - previous.height) > 0.5);
+        if (next < current || (next > current && roomChanged)) {
+          plans.push({ slide, fit: next, width, height });
+        } else if (previous !== undefined && roomChanged) {
+          fits.set(slide, { ...previous, width, height });
         }
       }
     }
 
-    for (const { slide, fit } of plans) {
-      apply(slide, fit);
+    for (const plan of plans) {
+      apply(plan.slide, plan);
     }
   });
 
