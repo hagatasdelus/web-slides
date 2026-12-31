@@ -1,11 +1,11 @@
 import { fitScale } from "../lib/fit.ts";
 
 type FitPhase = "measuring" | "settling" | "settled";
-type FitState = { fit: number; phase: FitPhase };
+type FitState = { fit: number; phase: FitPhase; remeasured: boolean };
 type FitPlan =
   | { kind: "reset"; slide: HTMLElement }
-  | { kind: "remeasure"; slide: HTMLElement }
-  | { kind: "fit"; slide: HTMLElement; fit: number };
+  | { kind: "remeasure"; slide: HTMLElement; remeasured: boolean }
+  | { kind: "fit"; slide: HTMLElement; fit: number; remeasured: boolean };
 
 export function mountSlideFit(deck: HTMLElement): void {
   const slides = [...deck.querySelectorAll<HTMLElement>(".slide")];
@@ -24,12 +24,12 @@ export function mountSlideFit(deck: HTMLElement): void {
     }
   };
 
-  const apply = (slide: HTMLElement, fit: number) => {
+  const apply = (slide: HTMLElement, fit: number, remeasured: boolean) => {
     if (fit === 1) {
       reset(slide);
       return;
     }
-    fits.set(slide, { fit, phase: "settling" });
+    fits.set(slide, { fit, phase: "settling", remeasured });
     slide.style.setProperty("--slide-fit", String(fit));
   };
 
@@ -75,7 +75,7 @@ export function mountSlideFit(deck: HTMLElement): void {
 
         // A change after settling may need more room, so measure again at natural size.
         if (state?.phase === "settled") {
-          plans.push({ kind: "remeasure", slide });
+          plans.push({ kind: "remeasure", slide, remeasured: false });
           continue;
         }
 
@@ -99,16 +99,19 @@ export function mountSlideFit(deck: HTMLElement): void {
             current,
           });
           if (next < current) {
-            plans.push({ kind: "fit", slide, fit: next });
+            plans.push({ kind: "fit", slide, fit: next, remeasured: state.remeasured });
+          } else if (next > current && !state.remeasured) {
+            plans.push({ kind: "remeasure", slide, remeasured: true });
           } else {
             state.phase = "settled";
           }
           continue;
         }
 
+        const remeasured = state?.phase === "measuring" ? state.remeasured : false;
         const next = fitScale({ available, content: scrollHeight, current: 1 });
         if (next < 1) {
-          plans.push({ kind: "fit", slide, fit: next });
+          plans.push({ kind: "fit", slide, fit: next, remeasured });
         } else {
           fits.delete(slide);
         }
@@ -119,12 +122,16 @@ export function mountSlideFit(deck: HTMLElement): void {
       if (plan.kind === "reset") {
         reset(plan.slide);
       } else if (plan.kind === "remeasure") {
-        fits.set(plan.slide, { fit: 1, phase: "measuring" });
+        fits.set(plan.slide, {
+          fit: 1,
+          phase: "measuring",
+          remeasured: plan.remeasured,
+        });
         if (hasFitProperty(plan.slide)) {
           plan.slide.style.removeProperty("--slide-fit");
         }
       } else {
-        apply(plan.slide, plan.fit);
+        apply(plan.slide, plan.fit, plan.remeasured);
       }
     }
   });
