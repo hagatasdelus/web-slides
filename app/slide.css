@@ -1202,6 +1202,8 @@ html[data-vertical="true"] .deck .slide {
   position: relative;
   inset: auto;
   display: flex;
+  flex-direction: column;
+  justify-content: center;
   width: 100%;
   min-height: 56.25vw;
   container-type: inline-size;
