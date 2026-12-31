@@ -242,6 +242,47 @@ test("refits when content grows after the slide has been fitted", async ({ page 
     .evaluate((element) => element.scrollHeight - element.clientHeight);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+test("refits when temporary content is removed", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await mockTelop(page, "demo", 2);
+  await page.goto("/demo/2/");
+  await waitForSettledSlide(page);
+
+  const slide = page.locator(".slide.active");
+  const fit = () =>
+    slide.evaluate((element) =>
+      Number((element as HTMLElement).style.getPropertyValue("--slide-fit") || "1"),
+    );
+  expect(await fit()).toBe(1);
+
+  await slide.locator(".slide-body").evaluate((body) => {
+    body.insertAdjacentHTML(
+      "beforeend",
+      `<div data-test="extra">${"<p>追加の長い内容</p>".repeat(12)}</div>`,
+    );
+  });
+  await expect.poll(fit).toBeLessThan(1);
+
+  await slide.locator('[data-test="extra"]').evaluate((element) => element.remove());
+  await expect.poll(fit).toBe(1);
+});
+
+test("restores the title fit after the viewport grows", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 220 });
+  await mockTelop(page, "demo", 1);
+  await page.goto("/demo/");
+  await waitForSettledSlide(page);
+
+  const slide = page.locator(".slide.active");
+  const fit = () =>
+    slide.evaluate((element) =>
+      Number((element as HTMLElement).style.getPropertyValue("--slide-fit") || "1"),
+    );
+  await expect.poll(fit).toBeLessThan(1);
+
+  await page.setViewportSize({ width: 844, height: 500 });
+  await expect.poll(fit).toBe(1);
+});
 
 test("reserves the telop band before the script arrives", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
@@ -294,6 +335,34 @@ test("keeps notes previews aligned with audience padding on pages without telop 
     });
   expect(preview).toBeCloseTo(audience, 3);
 });
+
+test("keeps notes preview telop padding matched at the clamp limits", async ({ page }) => {
+  for (const viewport of [
+    { width: 844, height: 390 },
+    { width: 1280, height: 720 },
+    { width: 1920, height: 1080 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/demo/2/");
+    await waitForSettledSlide(page);
+    const audience = await page.locator(".slide.active").evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return Number.parseFloat(getComputedStyle(element).paddingTop) / rect.height;
+    });
+
+    await page.goto("/demo/notes/2/");
+    await expect(page.locator('[data-client="ready"]')).toBeAttached();
+    const preview = await page
+      .locator(".notes-group:not([hidden]) .notes-preview:not(.notes-preview-next) .slide")
+      .first()
+      .evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return Number.parseFloat(getComputedStyle(element).paddingTop) / rect.height;
+      });
+    expect(preview, `${viewport.width}x${viewport.height}`).toBeCloseTo(audience, 3);
+  }
+});
+
 test("keeps a fitted slide stable when zoom changes wrapping", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 185 });
   await mockTelop(page, "demo", 2);

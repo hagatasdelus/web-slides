@@ -842,10 +842,10 @@ body > main.stage > .vertical-toggle[aria-pressed="true"] {
   text-align: start;
 }
 
-/* Matches the 2.1 × 3.6vh telop band as a fraction of the slide height. */
+/* Scales the viewport-height telop band to the preview height. */
 html[data-telop="true"] .notes-preview.deck .slide,
 html[data-telop="true"] .light-table .light-table-frame .slide {
-  padding-top: max(6cqh, 7.56cqh);
+  padding-top: max(6cqh, calc(var(--telop-height) * 100cqh / 100vh));
 }
 
 .notes-preview .slide {

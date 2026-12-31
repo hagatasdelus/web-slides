@@ -1,7 +1,11 @@
 import { fitScale } from "../lib/fit.ts";
 
-type FitPlan = { slide: HTMLElement; fit: number; width?: number; height?: number };
-type FitState = { fit: number; width: number; height: number };
+type FitPhase = "measuring" | "settling" | "settled";
+type FitState = { fit: number; phase: FitPhase };
+type FitPlan =
+  | { kind: "reset"; slide: HTMLElement }
+  | { kind: "remeasure"; slide: HTMLElement }
+  | { kind: "fit"; slide: HTMLElement; fit: number };
 
 export function mountSlideFit(deck: HTMLElement): void {
   const slides = [...deck.querySelectorAll<HTMLElement>(".slide")];
@@ -11,13 +15,21 @@ export function mountSlideFit(deck: HTMLElement): void {
 
   const fits = new WeakMap<HTMLElement, FitState>();
 
-  const apply = (slide: HTMLElement, { fit, width, height }: FitPlan) => {
-    if (fit === 1) {
-      fits.delete(slide);
+  const hasFitProperty = (slide: HTMLElement) => slide.style.getPropertyValue("--slide-fit") !== "";
+
+  const reset = (slide: HTMLElement) => {
+    fits.delete(slide);
+    if (hasFitProperty(slide)) {
       slide.style.removeProperty("--slide-fit");
+    }
+  };
+
+  const apply = (slide: HTMLElement, fit: number) => {
+    if (fit === 1) {
+      reset(slide);
       return;
     }
-    fits.set(slide, { fit, width: width ?? 0, height: height ?? 0 });
+    fits.set(slide, { fit, phase: "settling" });
     slide.style.setProperty("--slide-fit", String(fit));
   };
 
@@ -35,17 +47,16 @@ export function mountSlideFit(deck: HTMLElement): void {
 
     if (vertical) {
       for (const slide of slides) {
-        if (fits.has(slide)) {
-          plans.push({ slide, fit: 1 });
+        if (fits.has(slide) || hasFitProperty(slide)) {
+          plans.push({ kind: "reset", slide });
         }
       }
     } else {
       for (const slide of affected) {
-        const previous = fits.get(slide);
-        const current = previous?.fit ?? 1;
+        const state = fits.get(slide);
         if (!slide.classList.contains("active")) {
-          if (previous !== undefined) {
-            plans.push({ slide, fit: 1 });
+          if (state !== undefined || hasFitProperty(slide)) {
+            plans.push({ kind: "reset", slide });
           }
           continue;
         }
@@ -56,38 +67,65 @@ export function mountSlideFit(deck: HTMLElement): void {
         }
         // Embedded media keeps its own size; fitting the body as well would fight that.
         if (body.querySelector("iframe") !== null) {
-          if (previous !== undefined) {
-            plans.push({ slide, fit: 1 });
+          if (state !== undefined || hasFitProperty(slide)) {
+            plans.push({ kind: "reset", slide });
           }
           continue;
         }
+
+        // A change after settling may need more room, so measure again at natural size.
+        if (state?.phase === "settled") {
+          plans.push({ kind: "remeasure", slide });
+          continue;
+        }
+
         const slideHeight = slide.clientHeight;
         const slideWidth = slide.clientWidth;
         if (slideHeight <= 0 || slideWidth <= 0) {
           continue;
         }
         const style = getComputedStyle(slide);
-        const height =
+        const available =
           slideHeight -
           Number.parseFloat(style.paddingTop) -
           Number.parseFloat(style.paddingBottom);
-        const width =
-          slideWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
-        const content = body.scrollHeight * current;
-        const next = fitScale({ available: height, content, current });
-        const roomChanged =
-          previous !== undefined &&
-          (Math.abs(width - previous.width) > 0.5 || Math.abs(height - previous.height) > 0.5);
-        if (next < current || (next > current && roomChanged)) {
-          plans.push({ slide, fit: next, width, height });
-        } else if (previous !== undefined && roomChanged) {
-          fits.set(slide, { ...previous, width, height });
+        const scrollHeight = body.scrollHeight;
+
+        if (state?.phase === "settling") {
+          const current = state.fit;
+          const next = fitScale({
+            available,
+            content: scrollHeight * current,
+            current,
+          });
+          if (next < current) {
+            plans.push({ kind: "fit", slide, fit: next });
+          } else {
+            state.phase = "settled";
+          }
+          continue;
+        }
+
+        const next = fitScale({ available, content: scrollHeight, current: 1 });
+        if (next < 1) {
+          plans.push({ kind: "fit", slide, fit: next });
+        } else {
+          fits.delete(slide);
         }
       }
     }
 
     for (const plan of plans) {
-      apply(plan.slide, plan);
+      if (plan.kind === "reset") {
+        reset(plan.slide);
+      } else if (plan.kind === "remeasure") {
+        fits.set(plan.slide, { fit: 1, phase: "measuring" });
+        if (hasFitProperty(plan.slide)) {
+          plan.slide.style.removeProperty("--slide-fit");
+        }
+      } else {
+        apply(plan.slide, plan.fit);
+      }
     }
   });
 
