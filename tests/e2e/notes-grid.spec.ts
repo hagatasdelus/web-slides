@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures.ts";
+import { measureNoteBody } from "./notes-metrics.ts";
 
 const shown = (selector: string) => `.notes-group:not([hidden]) ${selector}`;
 
@@ -127,4 +128,65 @@ test("widens the notes panel into the previews' side space at 1280x720", async (
     expect(preview.x - frame.x).toBeLessThanOrEqual(56);
     expect(frame.x + frame.width - (preview.x + preview.width)).toBeLessThanOrEqual(56);
   }
+});
+
+test("left-aligns desktop note blocks without moving the previews", async ({ page }) => {
+  for (const size of [
+    { width: 1280, height: 720 },
+    { width: 1024, height: 768 },
+    { width: 900, height: 600 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto("/demo/notes/6/");
+    await page.evaluate(() => document.fonts.ready);
+
+    const metrics = await measureNoteBody(page);
+
+    expect(metrics.padding.left).toBe(16);
+    expect(Math.abs(metrics.leftGap - metrics.padding.left)).toBeLessThanOrEqual(2);
+    expect(metrics.firstTextAlign).toBe("start");
+    for (const preview of [metrics.previews.current, metrics.previews.next]) {
+      expect(preview.placeItems).toBe("center");
+      expect(Math.abs(preview.ratio - 16 / 9)).toBeLessThanOrEqual(0.05);
+    }
+    expect(metrics.frameHorizontalOverflow).toBeLessThanOrEqual(1);
+    expect(metrics.frameVerticalOverflow).toBeLessThanOrEqual(1);
+  }
+});
+
+test("trims desktop note outer margins without changing vertical padding", async ({ page }) => {
+  for (const size of [
+    { width: 1280, height: 720 },
+    { width: 1024, height: 768 },
+    { width: 900, height: 600 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto("/demo/notes/6/");
+    await page.evaluate(() => document.fonts.ready);
+
+    const metrics = await measureNoteBody(page);
+
+    expect(metrics.padding.top).toBe(12);
+    expect(metrics.firstMarginTop).toBe(0);
+    expect(Math.abs(metrics.topGap - metrics.padding.top)).toBeLessThanOrEqual(2);
+    expect(metrics.lastMarginBottom).toBe(0);
+  }
+});
+
+test("trims outer margins of mixed desktop note blocks and keeps spacing between them", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/long-demo/notes/16/");
+  await page.evaluate(() => document.fonts.ready);
+
+  const metrics = await measureNoteBody(page);
+
+  expect(metrics.firstTag).toBe("UL");
+  expect(metrics.padding.top).toBe(12);
+  expect(metrics.firstMarginTop).toBe(0);
+  expect(Math.abs(metrics.topGap - metrics.padding.top)).toBeLessThanOrEqual(2);
+  expect(metrics.lastMarginBottom).toBe(0);
+  expect(metrics.middleMarginTop).toBeGreaterThan(0);
+  expect(metrics.middleMarginBottom).toBeGreaterThan(0);
 });
