@@ -299,6 +299,7 @@ test("restores the fit when the viewport shrinks and grows within a frame", asyn
 
   await page.setViewportSize({ width: 844, height: 185 });
   await page.evaluate(() => new Promise(requestAnimationFrame));
+  await expect.poll(fit).toBeLessThan(1);
   await page.setViewportSize({ width: 844, height: 390 });
   await expect.poll(fit).toBe(1);
 });
@@ -319,8 +320,8 @@ test("refits when content shrinks while the fit is settling", async ({ page }) =
   const settled = await fit();
 
   await page.evaluate(() => {
-    const body = document.querySelector<HTMLElement>(".slide.active .slide-body");
-    body?.insertAdjacentHTML("beforeend", '<div data-test="extra"><p>追加の短い内容</p></div>');
+    const list = document.querySelector<HTMLElement>(".slide.active .slide-body ul");
+    list?.insertAdjacentHTML("beforeend", '<li data-test="extra">追加の短い内容</li>');
     const original = CSSStyleDeclaration.prototype.setProperty;
     let applies = 0;
     CSSStyleDeclaration.prototype.setProperty = function (property, value, priority) {
@@ -335,6 +336,7 @@ test("refits when content shrinks while the fit is settling", async ({ page }) =
     };
   });
   await expect.poll(fit).toBeCloseTo(settled, 3);
+  await expect(page.locator('[data-test="extra"]')).toHaveCount(0);
 });
 
 test("reserves the telop band before the script arrives", async ({ page }) => {
