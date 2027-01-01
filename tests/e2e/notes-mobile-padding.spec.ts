@@ -44,6 +44,7 @@ for (const size of [
         previewPlaceItems: previewStyle.placeItems,
         previewRatio:
           preview.getBoundingClientRect().width / preview.getBoundingClientRect().height,
+        frameHorizontalOverflow: frame.scrollWidth - frame.clientWidth,
         pageVerticalOverflow:
           document.documentElement.scrollHeight - document.documentElement.clientHeight,
         pageHorizontalOverflow:
@@ -51,11 +52,9 @@ for (const size of [
       };
     });
 
-    for (const edge of ["top", "right", "bottom"] as const) {
-      expect(Math.abs(metrics.padding[edge] - metrics.padding.left)).toBeLessThanOrEqual(2);
+    for (const edge of ["top", "right", "bottom", "left"] as const) {
+      expect(Math.abs(metrics.padding[edge] - 16)).toBeLessThanOrEqual(1);
     }
-    expect(metrics.padding.left).toBeGreaterThanOrEqual(8);
-    expect(metrics.padding.left).toBeLessThanOrEqual(24);
 
     expect(metrics.firstTextAlign).toBe("start");
     expect(metrics.firstMarginTop).toBe(0);
@@ -68,7 +67,38 @@ for (const size of [
 
     expect(metrics.previewPlaceItems).toBe("center");
     expect(metrics.previewRatio).toBeCloseTo(16 / 9, 1);
+    expect(metrics.frameHorizontalOverflow).toBeLessThanOrEqual(1);
     expect(metrics.pageVerticalOverflow).toBeLessThanOrEqual(1);
     expect(metrics.pageHorizontalOverflow).toBeLessThanOrEqual(1);
   });
 }
+
+test("keeps spacing between note blocks while trimming the outer margins", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/long-demo/notes/16/");
+
+  const metrics = await page.evaluate(() => {
+    const frame = document.querySelector<HTMLElement>(
+      ".notes-group:not([hidden]) .notes-frame-notes",
+    )!;
+    const children = [...frame.children];
+    const px = (value: string) => parseFloat(value) || 0;
+    const first = children[0]!;
+    const middle = children[1]!;
+    const last = children[children.length - 1]!;
+
+    return {
+      count: children.length,
+      firstMarginTop: px(getComputedStyle(first).marginTop),
+      middleMarginTop: px(getComputedStyle(middle).marginTop),
+      middleMarginBottom: px(getComputedStyle(middle).marginBottom),
+      lastMarginBottom: px(getComputedStyle(last).marginBottom),
+    };
+  });
+
+  expect(metrics.count).toBeGreaterThanOrEqual(3);
+  expect(metrics.firstMarginTop).toBe(0);
+  expect(metrics.middleMarginTop).toBeGreaterThan(0);
+  expect(metrics.middleMarginBottom).toBeGreaterThan(0);
+  expect(metrics.lastMarginBottom).toBe(0);
+});
