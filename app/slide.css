@@ -1176,6 +1176,21 @@ body > main.stage > .mobile-actions button[aria-pressed="true"] {
   }
 }
 
+@media (width < 900px) {
+  .notes-frame.notes-frame-notes {
+    place-items: normal;
+    padding: 1rem;
+  }
+
+  .notes-frame-notes > :first-child {
+    margin-top: 0;
+  }
+
+  .notes-frame-notes > :last-child {
+    margin-bottom: 0;
+  }
+}
+
 html[data-vertical="true"] body {
   display: block;
   overflow: auto;

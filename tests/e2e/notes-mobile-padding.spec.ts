@@ -1,0 +1,68 @@
+import { expect, test } from "./fixtures.ts";
+
+for (const size of [
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+]) {
+  test(`aligns note text vertical and horizontal gaps at ${size.width}x${size.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await page.goto("/demo/notes/6/");
+
+    const metrics = await page.evaluate(() => {
+      const frame = document.querySelector<HTMLElement>(
+        ".notes-group:not([hidden]) .notes-frame-notes",
+      )!;
+      const style = getComputedStyle(frame);
+      const frameRect = frame.getBoundingClientRect();
+      const children = [...frame.children].filter((child) => {
+        const rect = child.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      });
+      const first = children[0]!;
+      const last = children[children.length - 1]!;
+      const firstRect = first.getBoundingClientRect();
+      const px = (value: string) => parseFloat(value) || 0;
+      const preview = document.querySelector<HTMLElement>(
+        ".notes-group:not([hidden]) .notes-current .notes-preview",
+      )!;
+      const previewStyle = getComputedStyle(preview.parentElement!);
+
+      return {
+        padding: {
+          top: px(style.paddingTop),
+          right: px(style.paddingRight),
+          bottom: px(style.paddingBottom),
+          left: px(style.paddingLeft),
+        },
+        firstMarginTop: px(getComputedStyle(first).marginTop),
+        lastMarginBottom: px(getComputedStyle(last).marginBottom),
+        topGap: firstRect.top - frameRect.top,
+        leftGap: firstRect.left - frameRect.left,
+        previewPlaceItems: previewStyle.placeItems,
+        previewRatio:
+          preview.getBoundingClientRect().width / preview.getBoundingClientRect().height,
+        pageOverflow: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+      };
+    });
+
+    for (const edge of ["top", "right", "bottom"] as const) {
+      expect(Math.abs(metrics.padding[edge] - metrics.padding.left)).toBeLessThanOrEqual(2);
+    }
+    expect(metrics.padding.left).toBeGreaterThanOrEqual(8);
+    expect(metrics.padding.left).toBeLessThanOrEqual(24);
+
+    expect(metrics.firstMarginTop).toBe(0);
+    expect(metrics.lastMarginBottom).toBe(0);
+    expect(Math.abs(metrics.topGap - metrics.leftGap)).toBeLessThanOrEqual(2);
+    expect(metrics.topGap).toBeGreaterThanOrEqual(8);
+    expect(metrics.topGap).toBeLessThanOrEqual(24);
+    expect(metrics.leftGap).toBeGreaterThanOrEqual(8);
+    expect(metrics.leftGap).toBeLessThanOrEqual(24);
+
+    expect(metrics.previewPlaceItems).toBe("center");
+    expect(metrics.previewRatio).toBeCloseTo(16 / 9, 1);
+    expect(metrics.pageOverflow).toBeLessThanOrEqual(1);
+  });
+}
