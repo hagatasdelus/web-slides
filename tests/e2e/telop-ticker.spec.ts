@@ -284,6 +284,59 @@ test("restores the title fit after the viewport grows", async ({ page }) => {
   await expect.poll(fit).toBe(1);
 });
 
+test("restores the fit when the viewport shrinks and grows within a frame", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await mockTelop(page, "demo", 2);
+  await page.goto("/demo/2/");
+  await waitForSettledSlide(page);
+
+  const slide = page.locator(".slide.active");
+  const fit = () =>
+    slide.evaluate((element) =>
+      Number((element as HTMLElement).style.getPropertyValue("--slide-fit") || "1"),
+    );
+  expect(await fit()).toBe(1);
+
+  await page.setViewportSize({ width: 844, height: 185 });
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(fit).toBe(1);
+});
+
+test("refits when content shrinks while the fit is settling", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await mockTelop(page, "demo", 2);
+  await page.goto("/demo/2/");
+  await waitForSettledSlide(page);
+
+  const slide = page.locator(".slide.active");
+  const fit = () =>
+    slide.evaluate((element) =>
+      Number((element as HTMLElement).style.getPropertyValue("--slide-fit") || "1"),
+    );
+  await page.setViewportSize({ width: 844, height: 220 });
+  await expect.poll(fit).toBeLessThan(1);
+  const settled = await fit();
+
+  await page.evaluate(() => {
+    const body = document.querySelector<HTMLElement>(".slide.active .slide-body");
+    body?.insertAdjacentHTML("beforeend", '<div data-test="extra"><p>追加の短い内容</p></div>');
+    const original = CSSStyleDeclaration.prototype.setProperty;
+    let applies = 0;
+    CSSStyleDeclaration.prototype.setProperty = function (property, value, priority) {
+      const result = original.call(this, property, value, priority);
+      if (property === "--slide-fit" && Number(value) < 1) {
+        applies += 1;
+        if (applies === 2) {
+          document.querySelector('[data-test="extra"]')?.remove();
+        }
+      }
+      return result;
+    };
+  });
+  await expect.poll(fit).toBeCloseTo(settled, 3);
+});
+
 test("reserves the telop band before the script arrives", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   const { promise: gate, resolve } = Promise.withResolvers<void>();
