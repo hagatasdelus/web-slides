@@ -66,6 +66,7 @@ test("paints the progress bar with the dedicated copper token", async ({ page })
     { path: "/long-demo/9/", theme: "dark", token: "#b87333", slide: "#f0f0f0" },
     { path: "/long-demo/38/", theme: "dark", token: "#b87333", slide: "#eaeaea" },
     { path: "/demo/2/", theme: "light", token: "#a95724", slide: "#fafafa" },
+    { path: "/long-demo/18/", theme: "light", token: "#a95724", slide: "#222222" },
   ] as const;
 
   for (const scenario of scenarios) {
@@ -102,6 +103,19 @@ test("paints the progress bar with the dedicated copper token", async ({ page })
     expect(colors.progress).not.toBe(colors.accent);
     expect(rgbToHex(colors.slide)).toBe(scenario.slide);
     expect(contrastRatio(rgbToHex(colors.progress), scenario.slide)).toBeGreaterThanOrEqual(3);
+
+    const sentinel = await page.evaluate(() => {
+      const root = document.documentElement;
+      root.style.setProperty("--progress", "#123456");
+      const progress = document.querySelector(".progress");
+      if (progress === null) {
+        throw new Error("the progress bar is missing");
+      }
+      const color = getComputedStyle(progress).backgroundColor;
+      root.style.removeProperty("--progress");
+      return color;
+    });
+    expect(sentinel).toBe("rgb(18, 52, 86)");
   }
 });
 

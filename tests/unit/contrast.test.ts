@@ -85,11 +85,13 @@ describe("theme palette", () => {
     test(`keeps the progress bar readable in the ${theme} theme`, () => {
       const colors = themes[theme];
 
-      expect(colors["--progress"]).not.toBe(colors["--accent"]);
+      expect(parseColor(colors["--progress"] ?? "")).not.toEqual(
+        parseColor(colors["--accent"] ?? ""),
+      );
       expect(
         contrastRatio(colors["--progress"] ?? "", colors["--bg"] ?? ""),
       ).toBeGreaterThanOrEqual(3);
-      for (const background of ["#ffffff", "#f0f0f0", "#eaeaea"]) {
+      for (const background of ["#ffffff", "#f0f0f0", "#eaeaea", "#222222"]) {
         expect(contrastRatio(colors["--progress"] ?? "", background)).toBeGreaterThanOrEqual(3);
       }
     });
