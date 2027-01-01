@@ -528,6 +528,32 @@ html[data-theme="dark"] .code-highlight .shiki span {
   color: var(--accent);
 }
 
+.hud,
+.notes-footer {
+  --hud-fg: color-mix(in srgb, var(--fg) 84%, var(--bg));
+  --hud-muted: var(--muted);
+}
+
+.stage:has(.slide.active[data-surface="light"]) .hud {
+  --hud-fg: #3c3c3f;
+  --hud-muted: #52525b;
+}
+
+.stage:has(.slide.active[data-surface="dark"]) .hud {
+  --hud-fg: #d0d0d3;
+  --hud-muted: #a1a1aa;
+}
+
+.stage:has(.slide.active[data-surface="ink-dark"]) .hud {
+  --hud-fg: #000000;
+  --hud-muted: #000000;
+}
+
+.stage:has(.slide.active[data-surface="ink-light"]) .hud {
+  --hud-fg: #ffffff;
+  --hud-muted: #ffffff;
+}
+
 .hud {
   position: fixed;
   right: 1rem;
@@ -536,11 +562,7 @@ html[data-theme="dark"] .code-highlight .shiki span {
   grid-template-columns: max-content;
   justify-items: stretch;
   gap: 0.35rem;
-  padding: 0.3rem 0.45rem;
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  border-radius: 0.45rem;
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  color: var(--muted);
+  color: var(--hud-muted);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   z-index: 2;
@@ -552,37 +574,39 @@ html[data-theme="dark"] .code-highlight .shiki span {
   display: flex;
   align-items: baseline;
   gap: 0.45em;
-  font-size: 0.85rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
 }
 
 .hud-counter {
   justify-content: flex-end;
   width: 100%;
+  font-size: 0.8rem;
 }
 
 .hud-current,
 .notes-page-current {
-  color: var(--fg);
-  font-weight: 700;
+  color: var(--hud-fg);
+  font-weight: 400;
 }
 
 .hud-total,
 .notes-page-total {
   position: relative;
-  padding-left: 0.55em;
-  color: var(--muted);
-  font-size: 0.85rem;
+  padding-left: 0.52em;
+  color: var(--hud-muted);
+  font-weight: 400;
 }
 
 .hud-total::before,
 .notes-page-total::before {
   content: "";
   position: absolute;
-  left: 0.05em;
+  left: 0;
   top: 50%;
   width: 1px;
   height: 1.05em;
-  background: color-mix(in srgb, var(--muted) 65%, transparent);
+  background: color-mix(in srgb, var(--hud-muted) 45%, transparent);
   transform: translateY(-50%) rotate(18deg);
   transform-origin: center;
 }
@@ -592,8 +616,9 @@ html[data-theme="dark"] .code-highlight .shiki span {
   width: 100%;
   min-width: 8ch;
   text-align: right;
-  font-size: 0.85rem;
-  letter-spacing: 0.02em;
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
 }
 
 body > main.stage {
@@ -1171,8 +1196,13 @@ body > main.stage > .mobile-actions button[aria-pressed="true"] {
   justify-content: space-between;
   gap: 1rem;
   font-size: 0.85rem;
-  color: var(--muted);
+  font-weight: 400;
+  color: var(--hud-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.notes-timer {
+  letter-spacing: 0.03em;
 }
 
 @media (width < 900px) {

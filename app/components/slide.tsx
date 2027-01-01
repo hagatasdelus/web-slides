@@ -1,5 +1,6 @@
 import type { Child } from "hono/jsx";
 
+import { slideSurfaceFor } from "../lib/contrast.ts";
 import { renderScope } from "../lib/render-scope.ts";
 import type { SlideMeta } from "../lib/slide-meta.ts";
 import { TitleImage, TitleSlide } from "./title-slide.tsx";
@@ -25,12 +26,15 @@ export function Slide({ page: pageAttribute, children }: SlideProps) {
   ]
     .filter(Boolean)
     .join(" ");
+  const surface =
+    meta.bg === undefined ? undefined : slideSurfaceFor(meta.bg, scope.frontmatter.theme);
 
   return (
     <section
       class={classes}
       data-page={page}
       data-layout={meta.layout}
+      data-surface={surface}
       style={styleOf(meta)}
       {...(scope.mode === "preview" ? { inert: true } : {})}
     >

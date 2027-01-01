@@ -120,7 +120,11 @@ const hudSnapshot = (page: Page) =>
       timerWidth: round(timerRect.width),
       display: hudStyle.display,
       opacity: Number(hudStyle.opacity),
+      borderWidth: Number.parseFloat(hudStyle.borderTopWidth),
+      borderRadius: Number.parseFloat(hudStyle.borderTopLeftRadius),
       counterLineHeight: Number.parseFloat(counterStyle.lineHeight),
+      currentLineHeight: Number.parseFloat(currentStyle.lineHeight),
+      currentFontFamily: currentStyle.fontFamily,
       fontSizes: {
         current: Number.parseFloat(currentStyle.fontSize),
         total: Number.parseFloat(totalStyle.fontSize),
@@ -135,9 +139,11 @@ const hudSnapshot = (page: Page) =>
         transform: divider.transform,
         width: Number.parseFloat(divider.width),
         height: Number.parseFloat(divider.height),
+        backgroundColor: divider.backgroundColor,
       },
       totalBorderLeft: Number.parseFloat(totalStyle.borderLeftWidth),
       colors: {
+        accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
         hudBackground: hudStyle.backgroundColor,
         slideBackground: slideStyle.backgroundColor,
         current: currentStyle.color,
@@ -236,17 +242,25 @@ test("keeps the chrome to the counter, the timer and the progress bar", async ({
 
   expect(metrics.display).toBe("grid");
   expect(metrics.opacity).toBe(1);
+  expect(metrics.borderWidth).toBe(0);
+  expect(metrics.borderRadius).toBe(0);
+  expect(parseColor(metrics.colors.hudBackground)?.a).toBe(0);
   expect(metrics.counterText).not.toMatch(/[/／]/);
   expect(metrics.gap).toBeCloseTo(5.6, 1);
   expect(Math.abs(metrics.counterWidth - metrics.timerWidth)).toBeLessThanOrEqual(1);
-  expect(metrics.hudHeight).toBeCloseTo(44.4, 1);
-  expect(metrics.counterLineHeight).toBeCloseTo(metrics.fontSizes.current, 1);
-  expect(metrics.fontSizes.current).toBeCloseTo(13.6, 1);
-  expect(metrics.fontSizes.total).toBeCloseTo(13.6, 1);
-  expect(metrics.fontSizes.timer).toBeCloseTo(13.6, 1);
-  expect(metrics.fontWeights.current).toBeGreaterThanOrEqual(700);
-  expect(metrics.fontWeights.total).toBeLessThan(700);
-  expect(metrics.fontWeights.timer).toBeLessThan(700);
+  expect(metrics.hudHeight).toBeCloseTo(31.2, 1);
+  expect(metrics.counterLineHeight).toBeCloseTo(12.8, 1);
+  expect(metrics.currentLineHeight).toBeCloseTo(12.8, 1);
+  expect(metrics.currentFontFamily).not.toContain("Toppan Bunkyu Midashi Gothic");
+  expect(metrics.fontSizes.current).toBeCloseTo(12.8, 1);
+  expect(metrics.fontSizes.total).toBeCloseTo(12.8, 1);
+  expect(metrics.fontSizes.timer).toBeCloseTo(12.8, 1);
+  expect(metrics.fontWeights.current).toBe(400);
+  expect(metrics.fontWeights.total).toBe(400);
+  expect(metrics.fontWeights.timer).toBe(400);
+  expect(metrics.divider.width).toBeCloseTo(1, 1);
+  expect(metrics.divider.height).toBeCloseTo(13.4, 1);
+  expect(metrics.divider.backgroundColor).not.toBe("rgb(245, 158, 66)");
   expectDiagonalDivider(metrics.divider);
   expect(metrics.totalBorderLeft).toBe(0);
 });
@@ -331,6 +345,7 @@ test("keeps the HUD readable on dark, light, and white slides", async ({ page })
       });
     }
     const snapshot = await hudSnapshot(page);
+    expect(parseColor(snapshot.colors.hudBackground)?.a, `${entry.name} backdrop`).toBe(0);
 
     expectContrast(
       `${entry.name} current`,
@@ -345,6 +360,23 @@ test("keeps the HUD readable on dark, light, and white slides", async ({ page })
       hudContrast(snapshot, snapshot.colors.timer, snapshot.colors.timerOpacity),
     );
   }
+
+  await openPresenter(page, "/long-demo/");
+  await expect(page.locator(".hud-current")).toHaveText("1");
+  const darkSnapshot = await hudSnapshot(page);
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".hud-current")).toHaveText("2");
+  const whiteSnapshot = await hudSnapshot(page);
+
+  expect(whiteSnapshot.colors.current).not.toBe(darkSnapshot.colors.current);
+  expectContrast(
+    "navigated white /long-demo/2/ current",
+    hudContrast(whiteSnapshot, whiteSnapshot.colors.current, whiteSnapshot.colors.currentOpacity),
+  );
+  expectContrast(
+    "navigated white /long-demo/2/ timer",
+    hudContrast(whiteSnapshot, whiteSnapshot.colors.timer, whiteSnapshot.colors.timerOpacity),
+  );
 });
 
 test("shares the slash-free page counter in the notes footer", async ({ page }) => {

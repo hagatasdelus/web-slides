@@ -6,6 +6,7 @@ import {
   contrastRatio,
   parseColor,
   relativeLuminance,
+  slideSurfaceFor,
   themeColors,
 } from "../../app/lib/contrast.ts";
 
@@ -73,4 +74,27 @@ describe("theme palette", () => {
       );
     });
   }
+});
+
+describe("slideSurfaceFor", () => {
+  test("classifies dark and light custom slide backgrounds", () => {
+    expect(slideSurfaceFor("#1b1030", "dark")).toBe("dark");
+    expect(slideSurfaceFor("#222222", "light")).toBe("dark");
+    expect(slideSurfaceFor("#FFFFFF", "dark")).toBe("light");
+    expect(slideSurfaceFor("#F0F0F0", "dark")).toBe("light");
+    expect(slideSurfaceFor("#EAEAEA", "dark")).toBe("light");
+  });
+
+  test("resolves CSS named colors and 8-digit hex with alpha", () => {
+    expect(slideSurfaceFor("white", "dark")).toBe("light");
+    expect(slideSurfaceFor("navy", "light")).toBe("dark");
+    expect(slideSurfaceFor("#ffffffcc", "dark")).toBe("light");
+    expect(slideSurfaceFor("#000000cc", "light")).toBe("dark");
+  });
+
+  test("falls back to high-contrast ink on mid-tone backgrounds", () => {
+    expect(slideSurfaceFor("#808080", "dark")).toBe("ink-dark");
+    expect(slideSurfaceFor("#555555", "dark")).toBe("ink-light");
+    expect(slideSurfaceFor("orange", "dark")).toBe("ink-dark");
+  });
 });
