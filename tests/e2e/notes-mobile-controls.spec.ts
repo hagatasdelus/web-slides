@@ -19,7 +19,9 @@ const openNotes = async (page: Page, number: number, deck = "demo") => {
 const expectOnPage = async (page: Page, number: number, total = 8) => {
   await expect(page).toHaveURL(new RegExp(`/demo/notes/${number}/$`));
   await expect(page.locator(".notes")).toHaveAttribute("data-page", String(number));
-  await expect(page.locator(".notes-footer [data-counter]")).toHaveText(`${number} / ${total}`);
+  await expect(page.locator(".notes-footer [data-counter]")).not.toContainText("/");
+  await expect(page.locator(".notes-footer [data-counter-current]")).toHaveText(String(number));
+  await expect(page.locator(".notes-footer [data-counter-total]")).toHaveText(String(total));
 };
 
 const measureFooterLayout = (page: Page) =>
@@ -150,7 +152,8 @@ test.describe("on a narrow portrait phone", () => {
     await expectFooterContained(page);
 
     await openNotes(page, 50, "long-demo");
-    await expect(page.locator(".notes-footer [data-counter]")).toHaveText("50 / 51");
+    await expect(page.locator(".notes-footer [data-counter-current]")).toHaveText("50");
+    await expect(page.locator(".notes-footer [data-counter-total]")).toHaveText("51");
     await expectFooterContained(page);
   });
 
@@ -182,14 +185,18 @@ test.describe("on a narrow portrait phone", () => {
   }) => {
     await openNotes(page, 50, "long-demo");
 
-    for (const counterText of ["100 / 128", "999 / 1000"]) {
+    for (const { current, total } of [
+      { current: "100", total: "128" },
+      { current: "999", total: "1000" },
+    ]) {
       for (const timerText of ["00:00", "1:00:00", "12:34:56"]) {
         await page.evaluate(
-          ({ counter, timer }) => {
-            document.querySelector(".notes-counter")!.textContent = counter;
-            document.querySelector(".notes-timer")!.textContent = timer;
+          ({ current, total, timer }) => {
+            document.querySelector<HTMLElement>("[data-counter-current]")!.textContent = current;
+            document.querySelector<HTMLElement>("[data-counter-total]")!.textContent = total;
+            document.querySelector<HTMLElement>(".notes-timer")!.textContent = timer;
           },
-          { counter: counterText, timer: timerText },
+          { current, total, timer: timerText },
         );
         await expectFooterContained(page);
       }
@@ -216,7 +223,7 @@ for (const { viewport, insets } of [
       const layout = await page.evaluate(() => {
         const items = [
           ...document.querySelectorAll<HTMLElement>(
-            ".notes-footer .notes-counter, .notes-footer .notes-timer, .notes-footer [data-notes-action]",
+            ".notes-footer .notes-page-counter, .notes-footer .notes-timer, .notes-footer [data-notes-action]",
           ),
         ].map((element) => {
           const box = element.getBoundingClientRect();

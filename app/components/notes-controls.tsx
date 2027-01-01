@@ -3,6 +3,7 @@ import {
   isNotesControlDisabled,
   type NotesControlAction,
 } from "../lib/notes-controls.ts";
+import { PageCounter } from "./page-counter.tsx";
 
 export function NotesFooter({
   page,
@@ -15,9 +16,7 @@ export function NotesFooter({
 }) {
   return (
     <footer class="notes-footer">
-      <span class="notes-counter" data-counter>
-        {page} / {total}
-      </span>
+      <PageCounter page={page} total={total} prefix="notes-page" />
       <time class="notes-timer" data-timer>
         00:00
       </time>

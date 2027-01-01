@@ -24,6 +24,8 @@ export function mountNotes(notes: HTMLElement): void {
   const total = Number(notes.dataset.total ?? 1);
   const groups = [...notes.querySelectorAll<HTMLElement>(".notes-group")];
   const counter = notes.querySelector<HTMLElement>("[data-counter]");
+  const currentPage = counter?.querySelector<HTMLElement>("[data-counter-current]") ?? null;
+  const totalPages = counter?.querySelector<HTMLElement>("[data-counter-total]") ?? null;
   const previousButton = notes.querySelector<HTMLButtonElement>('[data-notes-action="previous"]');
   const nextButton = notes.querySelector<HTMLButtonElement>('[data-notes-action="next"]');
   const telopButton = notes.querySelector<HTMLButtonElement>('[data-notes-action="telop"]');
@@ -124,8 +126,11 @@ export function mountNotes(notes: HTMLElement): void {
       dot.show(null);
     }
 
-    if (counter !== null) {
-      counter.textContent = `${next} / ${total}`;
+    if (currentPage !== null) {
+      currentPage.textContent = String(next);
+    }
+    if (totalPages !== null) {
+      totalPages.textContent = String(total);
     }
     syncEdgeButtons(next);
     document.title = document.title.replace(/\d+ \/ \d+$/, `${next} / ${total}`);

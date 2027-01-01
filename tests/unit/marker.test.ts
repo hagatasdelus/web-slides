@@ -172,6 +172,15 @@ describe("colour names", () => {
     expect(parseMarkerLines(["::bg=bleu::"])).toMatchObject({ ok: false });
   });
 
+  test("rejects inherited object property names as named colours", () => {
+    for (const value of ["constructor", "__proto__"]) {
+      expect(parseMarkerLines([`::bg=${value}::`]), value).toMatchObject({
+        ok: false,
+        error: expect.stringContaining("must be a CSS named color"),
+      });
+    }
+  });
+
   test("accepts a named colour in any case", () => {
     expect(parseMarkerLines(["::bg=Orange::"])).toMatchObject({ ok: true });
   });

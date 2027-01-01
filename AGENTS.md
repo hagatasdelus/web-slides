@@ -26,4 +26,5 @@ Perform development and modifications while cycling through the Red/Green stages
 - Commits must follow the `git-commit` and `commit-plan` rules.
 - First, present a commit plan for each intent using `commit-plan`, get approval, and then execute it.
 - Commit messages must follow the Conventional Commits format, and the body must be written in Japanese, explaining the reason for the changes (WHY).
+- When squash-merging a PR, the commit title must end with `(#<PR number>)`. GitHub adds it automatically when `--subject` is omitted (`--body` alone is fine); if you pass `--subject`, append `(#<PR number>)` yourself.
 - One commit equals one intent. Do not combine unrelated changes; split them by content.

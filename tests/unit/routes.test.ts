@@ -81,7 +81,11 @@ describe("deck page", () => {
   test("renders the counter and the progress bar for the current page", () => {
     const html = renderDeckPage(deck, 3);
 
-    expect(html).toContain("3 / 8");
+    expect(html).not.toContain('data-counter="true">3 / 8');
+    expect(html).toContain('class="hud-current" data-counter-current="true">3</span>');
+    expect(html).toContain('<span class="page-counter-sr">ページ目、全</span>');
+    expect(html).toContain('class="hud-total" data-counter-total="true">8</span>');
+    expect(html).toContain('<span class="page-counter-sr">ページ</span>');
     expect(html).toContain('data-progress="true"');
     expect(html).toContain("transform: scaleX(0.3750)");
   });
@@ -104,6 +108,9 @@ describe("notes page", () => {
     expect(shown).toContain(">Current</h2>");
     expect(shown).toContain(">Next</h2>");
     expect(shown).toContain("notes-preview-next");
+    expect(html).not.toContain('data-counter="true">6 / 8');
+    expect(html).toContain('class="notes-page-current" data-counter-current="true">6</span>');
+    expect(html).toContain('class="notes-page-total" data-counter-total="true">8</span>');
   });
 
   test("renders every page so the screen can page without a reload", () => {

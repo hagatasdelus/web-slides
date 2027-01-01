@@ -47,6 +47,8 @@ export function mountAudience(deck: HTMLElement): void {
   const slides = [...deck.querySelectorAll<HTMLElement>(".slide")];
   const total = Number(deck.dataset.total ?? slides.length);
   const counter = document.querySelector<HTMLElement>("[data-counter]");
+  const currentPage = counter?.querySelector<HTMLElement>("[data-counter-current]") ?? null;
+  const totalPages = counter?.querySelector<HTMLElement>("[data-counter-total]") ?? null;
   const progress = document.querySelector<HTMLElement>("[data-progress]");
   const telopElement = document.querySelector<HTMLElement>(".telop");
   const actionBar = document.querySelector<HTMLElement>("body > main.stage > .mobile-actions");
@@ -112,8 +114,11 @@ export function mountAudience(deck: HTMLElement): void {
       slide.classList.toggle("active", Number(slide.dataset.page) === page);
     }
     deck.dataset.page = String(page);
-    if (counter !== null) {
-      counter.textContent = `${page} / ${total}`;
+    if (currentPage !== null) {
+      currentPage.textContent = String(page);
+    }
+    if (totalPages !== null) {
+      totalPages.textContent = String(total);
     }
     if (progress !== null) {
       progress.style.transform = `scaleX(${(page / total).toFixed(4)})`;

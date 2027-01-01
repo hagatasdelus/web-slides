@@ -87,7 +87,9 @@ test("keeps the page counter and the timer in the footer", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/demo/notes/6/");
 
-  await expect(page.locator(".notes-footer [data-counter]")).toHaveText("6 / 8");
+  await expect(page.locator(".notes-footer [data-counter]")).not.toContainText("/");
+  await expect(page.locator(".notes-footer [data-counter] [data-counter-current]")).toHaveText("6");
+  await expect(page.locator(".notes-footer [data-counter] [data-counter-total]")).toHaveText("8");
   await expect(page.locator(".notes-footer [data-timer]")).toBeVisible();
 });
 
