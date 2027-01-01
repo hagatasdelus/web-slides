@@ -321,7 +321,10 @@ test("refits when content shrinks while the fit is settling", async ({ page }) =
 
   await page.evaluate(() => {
     const list = document.querySelector<HTMLElement>(".slide.active .slide-body ul");
-    list?.insertAdjacentHTML("beforeend", '<li data-test="extra">追加の短い内容</li>');
+    if (list === null) {
+      throw new Error("the active slide list is missing");
+    }
+    list.insertAdjacentHTML("beforeend", '<li data-test="extra">追加の短い内容</li>');
     const original = CSSStyleDeclaration.prototype.setProperty;
     let applies = 0;
     CSSStyleDeclaration.prototype.setProperty = function (property, value, priority) {
@@ -337,6 +340,41 @@ test("refits when content shrinks while the fit is settling", async ({ page }) =
   });
   await expect.poll(fit).toBeCloseTo(settled, 3);
   await expect(page.locator('[data-test="extra"]')).toHaveCount(0);
+});
+
+test("keeps a fitted slide stable when an image does not scale with zoom", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await mockTelop(page, "demo", 2);
+  await page.goto("/demo/2/");
+  await waitForSettledSlide(page);
+
+  const slide = page.locator(".slide.active");
+  await slide.locator(".slide-body").evaluate(async (body) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 2000;
+    canvas.height = 240;
+    const context = canvas.getContext("2d");
+    context?.fillRect(0, 0, canvas.width, canvas.height);
+    body.innerHTML = `<img src="${canvas.toDataURL()}" alt=""><p>${"これは折り返しの境界を確認するための長い文章です。".repeat(12)}</p>`;
+  });
+
+  const fit = () =>
+    slide.evaluate((element) =>
+      Number((element as HTMLElement).style.getPropertyValue("--slide-fit") || "1"),
+    );
+  await expect.poll(fit).toBeLessThan(1);
+  await page.waitForTimeout(100);
+  const samples = await page.evaluate(async () => {
+    const element = document.querySelector<HTMLElement>(".slide.active");
+    const values: number[] = [];
+    for (let index = 0; index < 8; index += 1) {
+      await new Promise(requestAnimationFrame);
+      values.push(Number(element?.style.getPropertyValue("--slide-fit") || "1"));
+    }
+    return values;
+  });
+  expect(new Set(samples).size).toBe(1);
+  expect(samples[0]).toBeLessThan(1);
 });
 
 test("reserves the telop band before the script arrives", async ({ page }) => {

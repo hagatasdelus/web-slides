@@ -133,7 +133,7 @@ export function mountSlideFit(deck: HTMLElement): void {
           const contentChanged =
             state.content !== undefined && Math.abs(scrollHeight - state.content) > 1;
           if (next < current) {
-            plans.push({ kind: "fit", slide, fit: next, box, remeasured: false });
+            plans.push({ kind: "fit", slide, fit: next, box, remeasured: state.remeasured });
           } else if (next > current) {
             if (boxChanged || contentChanged) {
               plans.push({ kind: "remeasure", slide, remeasured: false });
@@ -146,13 +146,9 @@ export function mountSlideFit(deck: HTMLElement): void {
               });
             } else {
               state.phase = "settled";
-              state.box = box;
-              state.content = scrollHeight;
             }
           } else {
             state.phase = "settled";
-            state.box = box;
-            state.content = scrollHeight;
           }
           continue;
         }
