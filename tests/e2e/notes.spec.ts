@@ -7,7 +7,9 @@ test("shows the notes of the current page with the next preview", async ({ page 
 
   await expect(page.locator(shown("[data-notes]"))).toContainText("コピーボタン");
   await expect(page.locator(shown(".notes-preview"))).toHaveCount(2);
-  await expect(page.locator("[data-counter]")).toHaveText("6 / 8");
+  await expect(page.locator(".notes-footer [data-counter]")).not.toContainText("/");
+  await expect(page.locator(".notes-footer [data-counter] [data-counter-current]")).toHaveText("6");
+  await expect(page.locator(".notes-footer [data-counter] [data-counter-total]")).toHaveText("8");
 });
 
 test("hides the next preview on the last page", async ({ page }) => {

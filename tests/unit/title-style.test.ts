@@ -147,6 +147,7 @@ describe("title slide typography", () => {
 
   test("uses the wider title padding", () => {
     expect(bodyFor(".slide.title")).toContain("padding-inline: 8.9vw;");
+    expect(bodyFor(".slide.title")).toContain("padding-bottom: max(9vh, calc(2.7rem + 0.25rem));");
     expect(bodyFor(".slide.title .title-image")).toContain("/ 0.822");
     expect(bodyFor(".notes-preview .slide.title")).toContain("padding-inline: 8.9cqi;");
   });

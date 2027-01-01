@@ -20,14 +20,23 @@ describe("style markers on a rendered slide", () => {
 
     expect(html).toContain("--slide-bg: #123456");
     expect(html).toContain("--slide-fg: #eeeeee");
+    expect(html).toContain('data-surface="dark"');
+  });
+
+  test("marks bright custom backgrounds with a light surface for the HUD", () => {
+    expect(render({ bg: "#FFFFFF", fg: "#000000" })).toContain('data-surface="light"');
+    expect(render({ bg: "white" })).toContain('data-surface="light"');
   });
 
   test("passes the size as --slide-size", () => {
     expect(render({ size: 1.4 })).toContain("--slide-size: 1.4");
   });
 
-  test("writes no style attribute without a style marker", () => {
-    expect(render({})).not.toContain("--slide-");
+  test("writes no style or surface attribute without a style marker", () => {
+    const html = render({});
+
+    expect(html).not.toContain("--slide-");
+    expect(html).not.toContain("data-surface=");
   });
 });
 
