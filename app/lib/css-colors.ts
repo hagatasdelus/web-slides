@@ -149,7 +149,10 @@ const NAMED_COLOR_HEX: Record<string, string> = {
   yellowgreen: "#9acd32",
 };
 
-export const namedColorHex = (name: string): string | undefined =>
-  NAMED_COLOR_HEX[name.toLowerCase()];
+export const namedColorHex = (name: string): string | undefined => {
+  const key = name.toLowerCase();
+
+  return Object.hasOwn(NAMED_COLOR_HEX, key) ? NAMED_COLOR_HEX[key] : undefined;
+};
 
 export const isNamedColor = (name: string): boolean => namedColorHex(name) !== undefined;

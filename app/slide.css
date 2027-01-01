@@ -544,12 +544,12 @@ html[data-theme="dark"] .code-highlight .shiki span {
   --hud-muted: #a1a1aa;
 }
 
-.stage:has(.slide.active[data-surface="ink-dark"]) .hud {
+.stage:has(.slide.active[data-surface="ink-black"]) .hud {
   --hud-fg: #000000;
   --hud-muted: #000000;
 }
 
-.stage:has(.slide.active[data-surface="ink-light"]) .hud {
+.stage:has(.slide.active[data-surface="ink-white"]) .hud {
   --hud-fg: #ffffff;
   --hud-muted: #ffffff;
 }
@@ -1068,7 +1068,8 @@ body > main.stage > .mobile-actions button[aria-pressed="true"] {
   }
 }
 
-.code-copy-status {
+.code-copy-status,
+.page-counter-sr {
   position: absolute;
   width: 1px;
   height: 1px;

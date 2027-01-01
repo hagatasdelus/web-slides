@@ -4,22 +4,22 @@ export type Rgb = { r: number; g: number; b: number };
 
 export type ThemeName = "dark" | "light";
 
-export type SlideSurface = "dark" | "light" | "ink-dark" | "ink-light";
+export type SlideSurface = "dark" | "light" | "ink-black" | "ink-white";
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 const HEX_ALPHA = /^#([0-9a-f]{8})$/i;
 
-const THEME_BACKDROP: Record<ThemeName, Rgb> = {
+export const THEME_BACKDROP: Record<ThemeName, Rgb> = {
   dark: { r: 0x10, g: 0x10, b: 0x14 },
   light: { r: 0xfa, g: 0xfa, b: 0xfa },
 };
 
-const DARK_SURFACE_INK = {
+export const DARK_SURFACE_INK = {
   fg: { r: 0xd0, g: 0xd0, b: 0xd3 },
   muted: { r: 0xa1, g: 0xa1, b: 0xaa },
 };
 
-const LIGHT_SURFACE_INK = {
+export const LIGHT_SURFACE_INK = {
   fg: { r: 0x3c, g: 0x3c, b: 0x3f },
   muted: { r: 0x52, g: 0x52, b: 0x5b },
 };
@@ -133,8 +133,8 @@ export function slideSurfaceFor(background: string, theme: ThemeName): SlideSurf
   }
 
   return rgbContrastRatio(WHITE, resolved) >= rgbContrastRatio(BLACK, resolved)
-    ? "ink-light"
-    : "ink-dark";
+    ? "ink-white"
+    : "ink-black";
 }
 
 export function themeColors(css: string, selector: string): Record<string, string> {

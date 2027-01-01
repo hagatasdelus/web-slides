@@ -14,8 +14,8 @@ export function mountNotes(notes: HTMLElement): void {
   const total = Number(notes.dataset.total ?? 1);
   const groups = [...notes.querySelectorAll<HTMLElement>(".notes-group")];
   const counter = notes.querySelector<HTMLElement>("[data-counter]");
-  const currentPage = counter?.querySelector<HTMLElement>("[data-current]") ?? null;
-  const totalPages = counter?.querySelector<HTMLElement>("[data-total]") ?? null;
+  const currentPage = counter?.querySelector<HTMLElement>("[data-counter-current]") ?? null;
+  const totalPages = counter?.querySelector<HTMLElement>("[data-counter-total]") ?? null;
   const gg = createGgDetector();
 
   document.addEventListener("focusin", () => gg.reset());

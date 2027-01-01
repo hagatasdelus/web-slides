@@ -44,8 +44,8 @@ export function mountAudience(deck: HTMLElement): void {
   const slides = [...deck.querySelectorAll<HTMLElement>(".slide")];
   const total = Number(deck.dataset.total ?? slides.length);
   const counter = document.querySelector<HTMLElement>("[data-counter]");
-  const currentPage = counter?.querySelector<HTMLElement>("[data-current]") ?? null;
-  const totalPages = counter?.querySelector<HTMLElement>("[data-total]") ?? null;
+  const currentPage = counter?.querySelector<HTMLElement>("[data-counter-current]") ?? null;
+  const totalPages = counter?.querySelector<HTMLElement>("[data-counter-total]") ?? null;
   const progress = document.querySelector<HTMLElement>("[data-progress]");
   const telopElement = document.querySelector<HTMLElement>(".telop");
   const actionBar = document.querySelector<HTMLElement>("body > main.stage > .mobile-actions");

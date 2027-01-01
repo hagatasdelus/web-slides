@@ -180,8 +180,8 @@ const hudContrast = (
 const notesSnapshot = (page: Page) =>
   page.evaluate(() => {
     const counter = document.querySelector<HTMLElement>(".notes-footer [data-counter]");
-    const current = counter?.querySelector<HTMLElement>("[data-current]") ?? null;
-    const total = counter?.querySelector<HTMLElement>("[data-total]") ?? null;
+    const current = counter?.querySelector<HTMLElement>("[data-counter-current]") ?? null;
+    const total = counter?.querySelector<HTMLElement>("[data-counter-total]") ?? null;
     const timer = document.querySelector<HTMLElement>(".notes-footer [data-timer]");
     if (counter === null || current === null || total === null || timer === null) {
       throw new Error("the notes footer counter or timer is missing");
@@ -233,6 +233,10 @@ test("keeps the chrome to the counter, the timer and the progress bar", async ({
   await expect(page.locator(".hud-current")).toHaveText("2");
   await expect(page.locator(".hud-total")).toHaveText("8");
   await expect(page.locator(".hud-counter")).not.toContainText("/");
+  await expect(page.locator(".hud-counter .page-counter-sr")).toHaveText([
+    "ページ目、全",
+    "ページ",
+  ]);
   await expect(page.locator(".hud-timer")).toBeVisible();
   await expect(page.locator(".hud").locator("a, button")).toHaveCount(0);
   await expect(page.locator("nav.controls")).toHaveCount(0);
@@ -384,8 +388,12 @@ test("shares the slash-free page counter in the notes footer", async ({ page }) 
   await page.goto("/demo/notes/2/");
 
   await expect(page.locator(".notes-footer [data-counter]")).not.toContainText("/");
-  await expect(page.locator(".notes-footer [data-current]")).toHaveText("2");
-  await expect(page.locator(".notes-footer [data-total]")).toHaveText("8");
+  await expect(page.locator(".notes-footer [data-counter-current]")).toHaveText("2");
+  await expect(page.locator(".notes-footer [data-counter-total]")).toHaveText("8");
+  await expect(page.locator(".notes-footer .page-counter-sr")).toHaveText([
+    "ページ目、全",
+    "ページ",
+  ]);
   await expect(page.locator(".notes-footer [data-timer]")).toBeVisible();
 
   for (const theme of ["dark", "light"] as const) {
