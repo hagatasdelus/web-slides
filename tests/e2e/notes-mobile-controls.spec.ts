@@ -36,6 +36,7 @@ const measureFooterLayout = (page: Page) =>
           name: button.dataset.notesAction ?? "",
           group: button.dataset.notesGroup ?? "",
           label: button.getAttribute("aria-label") ?? "",
+          text: button.textContent?.trim() ?? "",
           width: box.width,
           height: box.height,
           left: box.left,
@@ -44,7 +45,6 @@ const measureFooterLayout = (page: Page) =>
           bottom: box.bottom,
           center: (box.top + box.bottom) / 2,
           borderColor: style.borderTopColor,
-          flexDirection: style.flexDirection,
         };
       },
     );
@@ -73,6 +73,7 @@ const measureFooterLayout = (page: Page) =>
         Math.max(...buttons.map(({ top }) => top)) - Math.min(...buttons.map(({ top }) => top)),
       counterCenter: (counter.top + counter.bottom) / 2,
       timerCenter: (timer.top + timer.bottom) / 2,
+      nextCueText: nextCue.textContent?.trim() ?? "",
       nextCueOpacity: Number(getComputedStyle(nextCue).opacity),
       nextCueInsideFrame:
         nextCueBox.left >= nextFrame.left &&
@@ -140,9 +141,11 @@ for (const [orientation, viewport] of [
         "前のページ",
         "次のページ",
       ]);
+      expect(metrics.buttons.map(({ text }) => text)).toEqual(["", "", "", ""]);
       for (const button of metrics.buttons) {
         expect(button.width).toBeGreaterThanOrEqual(36);
         expect(button.height).toBeGreaterThanOrEqual(36);
+        expect(Math.abs(button.width - button.height)).toBeLessThanOrEqual(2);
         expect(Math.abs(button.center - metrics.counterCenter)).toBeLessThanOrEqual(10);
         expect(Math.abs(button.center - metrics.timerCenter)).toBeLessThanOrEqual(10);
       }
@@ -155,15 +158,9 @@ for (const [orientation, viewport] of [
       expect(metrics.rowSpread).toBeLessThanOrEqual(4);
       expect(metrics.footerHeight).toBeLessThanOrEqual(64);
       expect(metrics.footerScrollWidth).toBe(metrics.footerClientWidth);
+      expect(metrics.nextCueText).toBe("");
       expect(metrics.nextCueOpacity).toBeGreaterThan(0.5);
       expect(metrics.nextCueInsideFrame).toBe(true);
-
-      if (orientation === "landscape") {
-        expect(telop!.flexDirection).toBe("row");
-        expect(next!.flexDirection).toBe("row-reverse");
-      } else {
-        expect(telop!.flexDirection).toBe("column");
-      }
     });
 
     test("moves pages with the footer controls", async ({ page }) => {

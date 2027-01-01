@@ -132,28 +132,28 @@ describe("notes page", () => {
     expect(actionOrderIn(footer)).toEqual(["telop", "speech", "previous", "next"]);
     expect(actionIn(footer, "telop")).toMatchObject({
       label: "テロップの表示切替",
-      text: "テロップ",
+      text: "",
       hasDecorativeIcon: true,
       group: "broadcast",
       emphasis: "",
     });
     expect(actionIn(footer, "speech")).toMatchObject({
       label: "読み上げの開始と停止",
-      text: "読み上げ",
+      text: "",
       hasDecorativeIcon: true,
       group: "broadcast",
       emphasis: "",
     });
     expect(actionIn(footer, "previous")).toMatchObject({
       label: "前のページ",
-      text: "前",
+      text: "",
       hasDecorativeIcon: true,
       group: "navigation",
       emphasis: "",
     });
     expect(actionIn(footer, "next")).toMatchObject({
       label: "次のページ",
-      text: "次",
+      text: "",
       hasDecorativeIcon: true,
       group: "navigation",
       emphasis: "primary",
@@ -179,6 +179,8 @@ describe("notes page", () => {
       /<button[^>]*class="notes-next-tap"[^>]*data-notes-next-preview[^>]*aria-label="次のスライドへ"/,
     );
     expect(nextPanel).toContain('class="notes-next-cue" aria-hidden="true"');
+    const cue = nextPanel.match(/<span class="notes-next-cue"[\s\S]*?<\/span>/)?.[0] ?? "";
+    expect(cue.replace(/<[^>]+>/g, "").trim()).toBe("");
     expect(nextPanel.indexOf("data-notes-next-preview")).toBeGreaterThan(
       nextPanel.indexOf("notes-preview-next"),
     );

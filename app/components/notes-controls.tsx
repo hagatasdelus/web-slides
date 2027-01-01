@@ -25,7 +25,6 @@ export function NotesFooter({ page, total }: { page: number; total: number }) {
             disabled={isNotesControlDisabled(control.action, page, total)}
           >
             <NotesActionIcon action={control.action} />
-            <span class="notes-action-label">{control.label}</span>
           </button>
         ))}
       </div>
@@ -42,7 +41,6 @@ export function NotesNextTapOverlay() {
       aria-label="次のスライドへ"
     >
       <span class="notes-next-cue" aria-hidden="true">
-        <span class="notes-next-cue-text">次へ</span>
         <svg
           class="notes-next-cue-icon"
           viewBox="0 0 16 16"
