@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 
+import { Arrow } from "../../app/components/arrow.tsx";
 import { loadDecks, type RouteModule } from "../../app/lib/decks.ts";
 import { renderDeckBody } from "../../app/lib/render-deck.ts";
 
@@ -75,7 +76,26 @@ describe("deck rendering", () => {
 
     expect(html).toContain('<p class="note">');
     expect(html).toContain("<strong>太字</strong>");
+    expect(html).toContain('<span class="arrow">');
+    expect(html).toContain('<svg class="arrow-icon"');
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('stroke-linecap="round"');
+    expect(html).toContain('stroke-linejoin="round"');
+    expect(html).toContain('<span class="arrow-text">→</span>');
     expect(renderDeckBody(deck, { current: 6 })).toContain('class="code-block" data-lang="ts"');
+  });
+
+  test("renders the Arrow component with a decorative svg and accessible fallback text", () => {
+    const html = String(<Arrow />);
+
+    expect(html).toContain('<span class="arrow">');
+    expect(html).toContain(
+      '<svg class="arrow-icon" viewBox="0 0 28 18" aria-hidden="true" focusable="false">',
+    );
+    expect(html).toContain('stroke="currentColor"');
+    expect(html).toContain('stroke-linecap="round"');
+    expect(html).toContain('stroke-linejoin="round"');
+    expect(html).toContain('<span class="arrow-text">→</span>');
   });
 
   test("escapes html in the deck source", () => {

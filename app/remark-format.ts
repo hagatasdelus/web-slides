@@ -4,7 +4,7 @@ import type { Plugin } from "unified";
 import { SKIP, visit } from "unist-util-visit";
 
 export const ARROW = "→";
-export const ARROW_CLASS = "arrow";
+export const ARROW_COMPONENT = "Arrow";
 export const NOTE_PREFIX = "-# ";
 export const NOTE_COMPONENT = "Note";
 
@@ -33,9 +33,9 @@ export const remarkFormat: Plugin<[], Root> = () => (tree) => {
       if (partIndex > 0) {
         nodes.push({
           type: "mdxJsxTextElement" as never,
-          name: "span",
-          attributes: [{ type: "mdxJsxAttribute" as never, name: "class", value: ARROW_CLASS }],
-          children: [{ type: "text", value: ARROW }],
+          name: ARROW_COMPONENT,
+          attributes: [],
+          children: [],
         } as never);
       }
       if (part !== "") {

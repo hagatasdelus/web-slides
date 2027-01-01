@@ -328,9 +328,24 @@ html[data-telop="true"]:not([data-vertical="true"]) .stage {
   color: var(--muted);
 }
 
-.slide-body .arrow {
-  color: var(--muted);
-  padding: 0 0.15em;
+.arrow {
+  position: relative;
+  display: inline-block;
+  color: color-mix(in srgb, var(--slide-fg, var(--fg)) 72%, var(--slide-bg, var(--bg)));
+  padding: 0 0.16em;
+  line-height: 0;
+  vertical-align: -0.02em;
+}
+
+.note .arrow {
+  color: inherit;
+}
+
+.arrow-icon {
+  display: block;
+  width: 1.16em;
+  height: 0.74em;
+  overflow: visible;
 }
 
 .slide.title {
@@ -1100,7 +1115,8 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
 }
 
 .code-copy-status,
-.page-counter-sr {
+.page-counter-sr,
+.arrow-text {
   position: absolute;
   width: 1px;
   height: 1px;
