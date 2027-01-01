@@ -36,6 +36,7 @@ for (const size of [
           bottom: px(style.paddingBottom),
           left: px(style.paddingLeft),
         },
+        firstTextAlign: getComputedStyle(first).textAlign,
         firstMarginTop: px(getComputedStyle(first).marginTop),
         lastMarginBottom: px(getComputedStyle(last).marginBottom),
         topGap: firstRect.top - frameRect.top,
@@ -43,7 +44,10 @@ for (const size of [
         previewPlaceItems: previewStyle.placeItems,
         previewRatio:
           preview.getBoundingClientRect().width / preview.getBoundingClientRect().height,
-        pageOverflow: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+        pageVerticalOverflow:
+          document.documentElement.scrollHeight - document.documentElement.clientHeight,
+        pageHorizontalOverflow:
+          document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     });
 
@@ -53,6 +57,7 @@ for (const size of [
     expect(metrics.padding.left).toBeGreaterThanOrEqual(8);
     expect(metrics.padding.left).toBeLessThanOrEqual(24);
 
+    expect(metrics.firstTextAlign).toBe("start");
     expect(metrics.firstMarginTop).toBe(0);
     expect(metrics.lastMarginBottom).toBe(0);
     expect(Math.abs(metrics.topGap - metrics.leftGap)).toBeLessThanOrEqual(2);
@@ -63,6 +68,7 @@ for (const size of [
 
     expect(metrics.previewPlaceItems).toBe("center");
     expect(metrics.previewRatio).toBeCloseTo(16 / 9, 1);
-    expect(metrics.pageOverflow).toBeLessThanOrEqual(1);
+    expect(metrics.pageVerticalOverflow).toBeLessThanOrEqual(1);
+    expect(metrics.pageHorizontalOverflow).toBeLessThanOrEqual(1);
   });
 }
