@@ -1,5 +1,5 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { measureNoteBody } from "./notes-metrics.ts";
 
 const shown = (selector: string) => `.notes-group:not([hidden]) ${selector}`;
 
@@ -130,52 +130,6 @@ test("widens the notes panel into the previews' side space at 1280x720", async (
   }
 });
 
-const measureNoteBody = (page: Page) =>
-  page.evaluate(() => {
-    const px = (value: string) => parseFloat(value) || 0;
-    const frame = document.querySelector<HTMLElement>(
-      ".notes-group:not([hidden]) .notes-frame-notes",
-    )!;
-    const style = getComputedStyle(frame);
-    const frameRect = frame.getBoundingClientRect();
-    const children = [...frame.children].filter((child) => {
-      const rect = child.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0;
-    });
-    const first = children[0]!;
-    const last = children[children.length - 1]!;
-    const middle = children.length >= 3 ? children[1]! : null;
-    const firstRect = first.getBoundingClientRect();
-    const previews = [".notes-current", ".notes-next"].map((selector) => {
-      const panel = document.querySelector<HTMLElement>(`.notes-group:not([hidden]) ${selector}`)!;
-      const previewFrame = panel.querySelector<HTMLElement>(".notes-frame")!;
-      const preview = panel.querySelector<HTMLElement>(".notes-preview")!;
-      const previewRect = preview.getBoundingClientRect();
-      return {
-        placeItems: getComputedStyle(previewFrame).placeItems,
-        ratio: previewRect.width / previewRect.height,
-      };
-    });
-
-    return {
-      paddingTop: px(style.paddingTop),
-      paddingLeft: px(style.paddingLeft),
-      leftGap: firstRect.left - frameRect.left,
-      topGap: firstRect.top - frameRect.top,
-      firstMarginTop: px(getComputedStyle(first).marginTop),
-      lastMarginBottom: px(getComputedStyle(last).marginBottom),
-      middleMarginTop: middle ? px(getComputedStyle(middle).marginTop) : null,
-      middleMarginBottom: middle ? px(getComputedStyle(middle).marginBottom) : null,
-      textAlign: getComputedStyle(first).textAlign,
-      firstTag: first.tagName,
-      previews,
-      pageVerticalOverflow:
-        document.documentElement.scrollHeight - document.documentElement.clientHeight,
-      pageHorizontalOverflow:
-        document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    };
-  });
-
 test("left-aligns desktop note blocks without moving the previews", async ({ page }) => {
   for (const size of [
     { width: 1280, height: 720 },
@@ -188,10 +142,10 @@ test("left-aligns desktop note blocks without moving the previews", async ({ pag
 
     const metrics = await measureNoteBody(page);
 
-    expect(metrics.paddingLeft).toBe(16);
-    expect(Math.abs(metrics.leftGap - metrics.paddingLeft)).toBeLessThanOrEqual(2);
-    expect(metrics.textAlign).toBe("start");
-    for (const preview of metrics.previews) {
+    expect(metrics.padding.left).toBe(16);
+    expect(Math.abs(metrics.leftGap - metrics.padding.left)).toBeLessThanOrEqual(2);
+    expect(metrics.firstTextAlign).toBe("start");
+    for (const preview of [metrics.previews.current, metrics.previews.next]) {
       expect(preview.placeItems).toBe("center");
       expect(Math.abs(preview.ratio - 16 / 9)).toBeLessThanOrEqual(0.05);
     }
@@ -212,9 +166,9 @@ test("trims desktop note outer margins without changing vertical padding", async
 
     const metrics = await measureNoteBody(page);
 
-    expect(metrics.paddingTop).toBe(12);
+    expect(metrics.padding.top).toBe(12);
     expect(metrics.firstMarginTop).toBe(0);
-    expect(Math.abs(metrics.topGap - metrics.paddingTop)).toBeLessThanOrEqual(2);
+    expect(Math.abs(metrics.topGap - metrics.padding.top)).toBeLessThanOrEqual(2);
     expect(metrics.lastMarginBottom).toBe(0);
   }
 });
@@ -229,9 +183,9 @@ test("trims outer margins of mixed desktop note blocks and keeps spacing between
   const metrics = await measureNoteBody(page);
 
   expect(metrics.firstTag).toBe("UL");
-  expect(metrics.paddingTop).toBe(12);
+  expect(metrics.padding.top).toBe(12);
   expect(metrics.firstMarginTop).toBe(0);
-  expect(Math.abs(metrics.topGap - metrics.paddingTop)).toBeLessThanOrEqual(2);
+  expect(Math.abs(metrics.topGap - metrics.padding.top)).toBeLessThanOrEqual(2);
   expect(metrics.lastMarginBottom).toBe(0);
   expect(metrics.middleMarginTop).toBeGreaterThan(0);
   expect(metrics.middleMarginBottom).toBeGreaterThan(0);
