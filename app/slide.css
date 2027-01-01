@@ -1223,8 +1223,10 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
     justify-content: flex-start;
     gap: 0.5rem;
     min-height: 3.25rem;
-    padding: 0.3rem max(0.35rem, env(safe-area-inset-right))
-      max(0.3rem, env(safe-area-inset-bottom)) max(0.7rem, env(safe-area-inset-left));
+    padding-top: 0.3rem;
+    padding-bottom: max(0.3rem, env(safe-area-inset-bottom, 0px));
+    padding-left: max(0.7rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.35rem, env(safe-area-inset-right, 0px));
     border: 1px solid var(--line);
     border-radius: 0.65rem;
     background: linear-gradient(
@@ -1245,8 +1247,8 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
   }
 
   .notes-timer {
-    padding-left: 0.5rem;
-    border-left: 1px solid var(--line);
+    padding-inline-start: 0.5rem;
+    border-inline-start: 1px solid var(--line);
     font-family: var(--font-mono);
     font-size: 0.76rem;
     line-height: 1;
@@ -1255,10 +1257,13 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
   }
 
   .notes-actions {
+    --notes-action-gap: 0.28rem;
+    --notes-group-margin: 0.45rem;
+
     display: flex;
     align-items: center;
-    gap: 0.28rem;
-    margin-left: auto;
+    gap: var(--notes-action-gap);
+    margin-inline-start: auto;
   }
 
   .notes-action {
@@ -1266,8 +1271,8 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 2.5rem;
-    min-height: 2.5rem;
+    min-inline-size: 2.5rem;
+    min-block-size: 2.5rem;
     padding: 0;
     border: 1px solid color-mix(in srgb, var(--fg) 12%, var(--line));
     border-radius: 0.5rem;
@@ -1301,13 +1306,13 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
   }
 
   .notes-action[data-notes-action="previous"] {
-    margin-left: 0.45rem;
+    margin-inline-start: var(--notes-group-margin);
   }
 
   .notes-action[data-notes-action="previous"]::before {
     content: "";
     position: absolute;
-    left: -0.37rem;
+    inset-inline-start: calc((var(--notes-action-gap) + var(--notes-group-margin)) / -2 - 0.5px);
     top: 22%;
     bottom: 22%;
     width: 1px;
@@ -1319,7 +1324,7 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
     color: var(--fg);
   }
 
-  .notes-action[data-notes-emphasis="primary"] {
+  .notes-action:is([data-notes-emphasis="primary"], [aria-pressed="true"]) {
     border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
     background: linear-gradient(
       180deg,
@@ -1329,26 +1334,13 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--accent) 28%, transparent),
       0 1px 3px rgb(0 0 0 / 26%);
+  }
+
+  .notes-action[data-notes-emphasis="primary"] {
     color: var(--fg);
   }
 
-  .notes-action[data-notes-emphasis="primary"] .notes-action-icon {
-    color: var(--accent);
-  }
-
-  .notes-action[aria-pressed="true"] {
-    border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--accent) 22%, var(--bg)),
-      color-mix(in srgb, var(--accent) 12%, var(--bg))
-    );
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--accent) 28%, transparent),
-      0 1px 3px rgb(0 0 0 / 26%);
-  }
-
-  .notes-action[aria-pressed="true"] .notes-action-icon {
+  .notes-action:is([data-notes-emphasis="primary"], [aria-pressed="true"]) .notes-action-icon {
     color: var(--accent);
   }
 
@@ -1396,21 +1388,19 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
 @media (pointer: coarse) and (hover: none) and (orientation: landscape) {
   .notes-footer {
     min-height: 2.75rem;
-    padding: 0.18rem max(0.3rem, env(safe-area-inset-right))
-      max(0.18rem, env(safe-area-inset-bottom)) max(0.7rem, env(safe-area-inset-left));
+    padding-top: 0.18rem;
+    padding-bottom: max(0.18rem, env(safe-area-inset-bottom, 0px));
+    padding-left: max(0.7rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.3rem, env(safe-area-inset-right, 0px));
+  }
+
+  .notes-actions {
+    --notes-group-margin: 0.55rem;
   }
 
   .notes-action {
-    min-width: 2.3rem;
-    min-height: 2.3rem;
-  }
-
-  .notes-action[data-notes-action="previous"] {
-    margin-left: 0.55rem;
-  }
-
-  .notes-action[data-notes-action="previous"]::before {
-    left: -0.42rem;
+    min-inline-size: 2.3rem;
+    min-block-size: 2.3rem;
   }
 
   .notes-action-icon {
@@ -1443,29 +1433,23 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
   .notes-timer {
     grid-area: timer;
     align-self: start;
-    padding-left: 0;
-    border-left: 0;
+    padding-inline-start: 0;
+    border-inline-start: 0;
   }
 
   .notes-actions {
+    --notes-action-gap: 0.25rem;
+    --notes-group-margin: 0.25rem;
+
     grid-area: actions;
-    align-self: center;
-    justify-self: end;
-    gap: 0.25rem;
-    margin-left: 0;
+    place-self: center end;
+    gap: var(--notes-action-gap);
+    margin-inline-start: 0;
   }
 
   .notes-action {
-    min-width: 2.25rem;
-    min-height: 2.25rem;
-  }
-
-  .notes-action[data-notes-action="previous"] {
-    margin-left: 0.25rem;
-  }
-
-  .notes-action[data-notes-action="previous"]::before {
-    left: -0.21rem;
+    min-inline-size: 2.25rem;
+    min-block-size: 2.25rem;
   }
 }
 
