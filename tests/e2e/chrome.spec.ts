@@ -1,4 +1,21 @@
+import { contrastRatio } from "../../app/lib/contrast.ts";
 import { expect, test } from "./fixtures.ts";
+
+const rgbToHex = (value: string): string => {
+  const match = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(value.trim());
+  if (match === null) {
+    throw new Error(`unexpected color: ${value}`);
+  }
+  return `#${match
+    .slice(1, 4)
+    .map((channel) => Number(channel).toString(16).padStart(2, "0"))
+    .join("")}`;
+};
+
+const hexToRgb = (hex: string): string => {
+  const value = Number.parseInt(hex.slice(1), 16);
+  return `rgb(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255})`;
+};
 
 const viewports = [
   { width: 1920, height: 1080 },
@@ -44,6 +61,75 @@ test("fills the progress bar to the current page", async ({ page }) => {
   await page.keyboard.press("ArrowRight");
   await expect.poll(ratio).toBeCloseTo(4 / 8, 2);
   await expect(progress).toHaveCSS("transition-duration", "0.25s");
+});
+
+test("paints the progress bar with the dedicated copper token", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const scenarios = [
+    { path: "/demo/2/", theme: "dark", token: "#b87333", slide: "#101014" },
+    { path: "/long-demo/51/", theme: "dark", token: "#b87333", slide: "#ffffff" },
+    { path: "/long-demo/9/", theme: "dark", token: "#b87333", slide: "#f0f0f0" },
+    { path: "/long-demo/38/", theme: "dark", token: "#b87333", slide: "#eaeaea" },
+    { path: "/demo/2/", theme: "light", token: "#a95724", slide: "#fafafa" },
+    { path: "/long-demo/18/", theme: "light", token: "#a95724", slide: "#222222" },
+  ] as const;
+
+  for (const scenario of scenarios) {
+    await test.step(`${scenario.theme} ${scenario.path}`, async () => {
+      await page.goto(scenario.path);
+      await expect(page.locator('html[data-client="ready"]')).toBeAttached();
+      await page.evaluate((theme) => {
+        document.documentElement.dataset.theme = theme;
+      }, scenario.theme);
+      await expect(page.locator(".progress")).toHaveCSS(
+        "background-color",
+        hexToRgb(scenario.token),
+      );
+
+      const colors = await page.evaluate(() => {
+        const progress = document.querySelector(".progress");
+        const slide = document.querySelector(".slide.active");
+        if (progress === null || slide === null) {
+          throw new Error("the progress bar or active slide is missing");
+        }
+        const resolve = (name: string) => {
+          const probe = document.createElement("div");
+          probe.style.color = `var(${name})`;
+          document.body.appendChild(probe);
+          const color = getComputedStyle(probe).color;
+          probe.remove();
+          return color;
+        };
+        return {
+          progress: getComputedStyle(progress).backgroundColor,
+          token: resolve("--progress"),
+          accent: resolve("--accent"),
+          slide: getComputedStyle(slide).backgroundColor,
+        };
+      });
+
+      expect(rgbToHex(colors.progress)).toBe(scenario.token);
+      expect(colors.progress).toBe(colors.token);
+      expect(colors.progress).not.toBe(colors.accent);
+      expect(rgbToHex(colors.slide)).toBe(scenario.slide);
+      expect(
+        contrastRatio(rgbToHex(colors.progress), rgbToHex(colors.slide)),
+      ).toBeGreaterThanOrEqual(3);
+
+      const sentinel = await page.evaluate(() => {
+        const root = document.documentElement;
+        root.style.setProperty("--progress", "#123456");
+        const progress = document.querySelector(".progress");
+        if (progress === null) {
+          throw new Error("the progress bar is missing");
+        }
+        const color = getComputedStyle(progress).backgroundColor;
+        root.style.removeProperty("--progress");
+        return color;
+      });
+      expect(sentinel).toBe("rgb(18, 52, 86)");
+    });
+  }
 });
 
 test("moves the progress bar with a transform instead of its width", async ({ page }) => {

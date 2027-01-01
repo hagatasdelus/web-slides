@@ -45,7 +45,16 @@ describe("theme palette", () => {
           .filter(([, value]) => parseColor(value) !== undefined)
           .map(([name]) => name)
           .sort(),
-      ).toEqual(["--accent", "--bg", "--code-bg", "--fg", "--line", "--muted", "--strong"]);
+      ).toEqual([
+        "--accent",
+        "--bg",
+        "--code-bg",
+        "--fg",
+        "--line",
+        "--muted",
+        "--progress",
+        "--strong",
+      ]);
     }
   });
 
@@ -71,6 +80,20 @@ describe("theme palette", () => {
       expect(contrastRatio(colors["--strong"] ?? "", colors["--bg"] ?? "")).toBeGreaterThanOrEqual(
         3,
       );
+    });
+
+    test(`keeps the progress bar readable in the ${theme} theme`, () => {
+      const colors = themes[theme];
+
+      expect(parseColor(colors["--progress"] ?? "")).not.toEqual(
+        parseColor(colors["--accent"] ?? ""),
+      );
+      expect(
+        contrastRatio(colors["--progress"] ?? "", colors["--bg"] ?? ""),
+      ).toBeGreaterThanOrEqual(3);
+      for (const background of ["#ffffff", "#f0f0f0", "#eaeaea", "#222222"]) {
+        expect(contrastRatio(colors["--progress"] ?? "", background)).toBeGreaterThanOrEqual(3);
+      }
     });
   }
 });
