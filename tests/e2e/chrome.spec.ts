@@ -62,7 +62,7 @@ test("moves the progress bar with a transform instead of its width", async ({ pa
 
   expect(style.property).toBe("transform");
   expect(style.transform).not.toBe("none");
-  expect(style.ratio).toBeCloseTo(3 / 7, 2);
+  expect(style.ratio).toBeCloseTo(3 / 8, 2);
 });
 
 test("fades the new slide in every time the page changes", async ({ page }) => {

@@ -14,6 +14,7 @@ import { createDot, mountPointer } from "./pointer.ts";
 import { toggleFullscreen } from "./fullscreen.ts";
 import { createLightTable } from "./light-table.ts";
 import { createSpeech, SPEECH_RATE } from "./speech.ts";
+import { mountSlideFit } from "./fit.ts";
 import { createSync } from "./sync.ts";
 import { createTelop } from "./telop.ts";
 import { mountTimer } from "./timer.ts";
@@ -41,6 +42,7 @@ const actionName = (value: string | undefined): "telop" | "speech" | undefined =
 
 export function mountAudience(deck: HTMLElement): void {
   const slug = deck.dataset.deck ?? "";
+  mountSlideFit(deck);
   const slides = [...deck.querySelectorAll<HTMLElement>(".slide")];
   const total = Number(deck.dataset.total ?? slides.length);
   const counter = document.querySelector<HTMLElement>("[data-counter]");
