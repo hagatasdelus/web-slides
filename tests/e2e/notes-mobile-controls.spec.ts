@@ -63,6 +63,18 @@ const measureFooterLayout = (page: Page) =>
     return {
       footerLeft: footerBox.left,
       footerRight: footerBox.right,
+      footerContentLeft:
+        footerBox.left +
+        Number.parseFloat(footerStyle.borderLeftWidth) +
+        Number.parseFloat(footerStyle.paddingLeft),
+      footerContentRight:
+        footerBox.right -
+        Number.parseFloat(footerStyle.borderRightWidth) -
+        Number.parseFloat(footerStyle.paddingRight),
+      counterLeft: counter.left,
+      counterRight: counter.right,
+      timerLeft: timer.left,
+      timerRight: timer.right,
       footerHeight: footerBox.height,
       footerBorderWidth: Number.parseFloat(footerStyle.borderTopWidth),
       footerHasSurface:
@@ -118,20 +130,69 @@ test("keeps the notes footer controls hidden on desktop", async ({ page }) => {
 test.describe("on a narrow portrait phone", () => {
   test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
 
-  test("keeps all four footer controls inside the dock", async ({ page }) => {
-    await openNotes(page, 2, "long-demo");
-
+  const expectFooterContained = async (page: Page) => {
     const metrics = await measureFooterLayout(page);
 
     expect(metrics.buttons).toHaveLength(4);
-    expect(metrics.footerScrollWidth).toBe(metrics.footerClientWidth);
+    expect(metrics.footerScrollWidth).toBeLessThanOrEqual(metrics.footerClientWidth);
+    expect(metrics.counterLeft).toBeGreaterThanOrEqual(metrics.footerContentLeft - 0.5);
+    expect(metrics.timerLeft).toBeGreaterThanOrEqual(metrics.footerContentLeft - 0.5);
     for (const button of metrics.buttons) {
       expect(button.width).toBeGreaterThanOrEqual(36);
       expect(button.height).toBeGreaterThanOrEqual(36);
-      expect(button.left).toBeGreaterThanOrEqual(metrics.footerLeft);
-      expect(button.right).toBeLessThanOrEqual(
-        metrics.footerRight - metrics.footerBorderWidth + 0.5,
+      expect(button.left).toBeGreaterThanOrEqual(metrics.footerContentLeft - 0.5);
+      expect(button.right).toBeLessThanOrEqual(metrics.footerContentRight + 0.5);
+    }
+  };
+
+  test("keeps all four footer controls inside the dock on multi-digit pages", async ({ page }) => {
+    await openNotes(page, 2, "long-demo");
+    await expectFooterContained(page);
+
+    await openNotes(page, 50, "long-demo");
+    await expect(page.locator(".notes-footer [data-counter]")).toHaveText("50 / 51");
+    await expectFooterContained(page);
+  });
+
+  test("keeps all four footer controls inside the dock with hour-long timers", async ({ page }) => {
+    await page.goto("/long-demo/notes/50/");
+    await page.evaluate(() => {
+      localStorage.setItem(
+        "slides:timer:long-demo",
+        JSON.stringify({ startedAt: Date.now() - 3_725_000 }),
       );
+    });
+    await openNotes(page, 50, "long-demo");
+    await expect(page.locator(".notes-footer [data-timer]")).toHaveText(/^1:02:\d\d$/);
+    await expectFooterContained(page);
+
+    await page.evaluate(() => {
+      localStorage.setItem(
+        "slides:timer:long-demo",
+        JSON.stringify({ startedAt: Date.now() - 45_296_000 }),
+      );
+    });
+    await page.reload();
+    await expect(page.locator(".notes-footer [data-timer]")).toHaveText(/^12:34:\d\d$/);
+    await expectFooterContained(page);
+  });
+
+  test("keeps all four footer controls inside the dock with three-digit counters", async ({
+    page,
+  }) => {
+    await openNotes(page, 50, "long-demo");
+
+    for (const counterText of ["100 / 128", "999 / 1000"]) {
+      for (const timerText of ["00:00", "1:00:00", "12:34:56"]) {
+        await page.evaluate(
+          ({ counter, timer }) => {
+            document.querySelector(".notes-counter")!.textContent = counter;
+            document.querySelector(".notes-timer")!.textContent = timer;
+          },
+          { counter: counterText, timer: timerText },
+        );
+        await expectFooterContained(page);
+      }
     }
   });
 });

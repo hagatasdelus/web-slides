@@ -1419,11 +1419,51 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
   }
 }
 
-@media (pointer: coarse) and (hover: none) and (orientation: portrait) and (width <= 340px) {
+@media (pointer: coarse) and (hover: none) and (orientation: portrait) and (width <= 380px) {
   .notes-footer {
-    gap: 0.3rem;
-    padding-left: max(0.5rem, env(safe-area-inset-left));
-    padding-right: max(0.25rem, env(safe-area-inset-right));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "counter actions"
+      "timer actions";
+    column-gap: 0.5rem;
+    row-gap: 0.2rem;
+    min-height: 3rem;
+    padding: 0.3rem max(0.375rem, env(safe-area-inset-right)) 0.3rem
+      max(0.6rem, env(safe-area-inset-left));
+  }
+
+  .notes-counter {
+    grid-area: counter;
+    align-self: end;
+  }
+
+  .notes-timer {
+    grid-area: timer;
+    align-self: start;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .notes-actions {
+    grid-area: actions;
+    align-self: center;
+    justify-self: end;
+    gap: 0.25rem;
+    margin-left: 0;
+  }
+
+  .notes-action {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+  }
+
+  .notes-action[data-notes-action="previous"] {
+    margin-left: 0.25rem;
+  }
+
+  .notes-action[data-notes-action="previous"]::before {
+    left: -0.21rem;
   }
 }
 
