@@ -16,6 +16,73 @@ const openNotes = async (page: Page, number: number) => {
   await expect(page.locator('html[data-client="ready"]')).toBeAttached();
 };
 
+const expectOnPage = async (page: Page, number: number, total = 8) => {
+  await expect(page).toHaveURL(new RegExp(`/demo/notes/${number}/$`));
+  await expect(page.locator(".notes")).toHaveAttribute("data-page", String(number));
+  await expect(page.locator(".notes-footer [data-counter]")).toHaveText(`${number} / ${total}`);
+};
+
+const measureFooterLayout = (page: Page) =>
+  page.evaluate(() => {
+    const footer = document.querySelector<HTMLElement>(".notes-footer")!;
+    const footerBox = footer.getBoundingClientRect();
+    const footerStyle = getComputedStyle(footer);
+    const bodyStyle = getComputedStyle(document.body);
+    const buttons = [...document.querySelectorAll<HTMLElement>("[data-notes-action]")].map(
+      (button) => {
+        const box = button.getBoundingClientRect();
+        const style = getComputedStyle(button);
+        return {
+          name: button.dataset.notesAction ?? "",
+          group: button.dataset.notesGroup ?? "",
+          label: button.getAttribute("aria-label") ?? "",
+          width: box.width,
+          height: box.height,
+          left: box.left,
+          right: box.right,
+          top: box.top,
+          bottom: box.bottom,
+          center: (box.top + box.bottom) / 2,
+          borderColor: style.borderTopColor,
+          flexDirection: style.flexDirection,
+        };
+      },
+    );
+    const counter = document
+      .querySelector<HTMLElement>(".notes-footer [data-counter]")!
+      .getBoundingClientRect();
+    const timer = document
+      .querySelector<HTMLElement>(".notes-footer [data-timer]")!
+      .getBoundingClientRect();
+    const nextFrame = document
+      .querySelector<HTMLElement>(".notes-group:not([hidden]) .notes-next .notes-frame")!
+      .getBoundingClientRect();
+    const nextCue = document.querySelector<HTMLElement>(
+      ".notes-group:not([hidden]) .notes-next-cue",
+    )!;
+    const nextCueBox = nextCue.getBoundingClientRect();
+    return {
+      footerHeight: footerBox.height,
+      footerBorderWidth: Number.parseFloat(footerStyle.borderTopWidth),
+      footerHasSurface:
+        footerStyle.backgroundColor !== bodyStyle.backgroundColor ||
+        footerStyle.backgroundImage !== "none",
+      footerScrollWidth: footer.scrollWidth,
+      footerClientWidth: footer.clientWidth,
+      rowSpread:
+        Math.max(...buttons.map(({ top }) => top)) - Math.min(...buttons.map(({ top }) => top)),
+      counterCenter: (counter.top + counter.bottom) / 2,
+      timerCenter: (timer.top + timer.bottom) / 2,
+      nextCueOpacity: Number(getComputedStyle(nextCue).opacity),
+      nextCueInsideFrame:
+        nextCueBox.left >= nextFrame.left &&
+        nextCueBox.right <= nextFrame.right + 0.5 &&
+        nextCueBox.top >= nextFrame.top &&
+        nextCueBox.bottom <= nextFrame.bottom + 0.5,
+      buttons,
+    };
+  });
+
 const twoWindows = async (context: BrowserContext, page: Page): Promise<Page> => {
   const audienceWindow = await context.newPage();
   await stubSpeech(audienceWindow);
@@ -35,11 +102,15 @@ test("keeps the notes footer controls hidden on desktop", async ({ page }) => {
   await openNotes(page, 2);
 
   await expect(page.locator(".notes-actions")).toBeHidden();
-  for (const name of ["previous", "telop", "speech", "next"] as const) {
+  for (const name of ["telop", "speech", "previous", "next"] as const) {
     await expect(action(page, name)).toBeHidden();
   }
   await expect(page.locator(".notes-footer [data-counter]")).toBeVisible();
   await expect(page.locator(".notes-footer [data-timer]")).toBeVisible();
+  await expect(page.locator(".notes-group:not([hidden]) .notes-next-cue")).toHaveCSS(
+    "opacity",
+    "0",
+  );
 });
 
 for (const [orientation, viewport] of [
@@ -49,57 +120,24 @@ for (const [orientation, viewport] of [
   test.describe(`on a phone in ${orientation}`, () => {
     test.use({ viewport, hasTouch: true, isMobile: true });
 
-    test("lays the four controls on one footer row with touch-sized targets", async ({ page }) => {
+    test("lays the four grouped controls in a studio console dock with touch-sized targets", async ({
+      page,
+    }) => {
       await openNotes(page, 2);
 
       await expect(page.locator(".notes-actions")).toBeVisible();
-      const metrics = await page.evaluate(() => {
-        const footer = document.querySelector<HTMLElement>(".notes-footer")!;
-        const footerBox = footer.getBoundingClientRect();
-        const buttons = [...document.querySelectorAll<HTMLElement>("[data-notes-action]")].map(
-          (button) => {
-            const box = button.getBoundingClientRect();
-            return {
-              name: button.dataset.notesAction ?? "",
-              label: button.getAttribute("aria-label") ?? "",
-              width: box.width,
-              height: box.height,
-              left: box.left,
-              right: box.right,
-              top: box.top,
-              bottom: box.bottom,
-              center: (box.top + box.bottom) / 2,
-            };
-          },
-        );
-        const counter = document
-          .querySelector<HTMLElement>(".notes-footer [data-counter]")!
-          .getBoundingClientRect();
-        const timer = document
-          .querySelector<HTMLElement>(".notes-footer [data-timer]")!
-          .getBoundingClientRect();
-        return {
-          footerHeight: footerBox.height,
-          footerScrollWidth: footer.scrollWidth,
-          footerClientWidth: footer.clientWidth,
-          rowSpread:
-            Math.max(...buttons.map(({ top }) => top)) - Math.min(...buttons.map(({ top }) => top)),
-          counterCenter: (counter.top + counter.bottom) / 2,
-          timerCenter: (timer.top + timer.bottom) / 2,
-          buttons,
-        };
-      });
+      const metrics = await measureFooterLayout(page);
 
       expect(metrics.buttons.map(({ name }) => name)).toEqual([
-        "previous",
         "telop",
         "speech",
+        "previous",
         "next",
       ]);
       expect(metrics.buttons.map(({ label }) => label)).toEqual([
-        "前のページ",
         "テロップの表示切替",
         "読み上げの開始と停止",
+        "前のページ",
         "次のページ",
       ]);
       for (const button of metrics.buttons) {
@@ -108,22 +146,34 @@ for (const [orientation, viewport] of [
         expect(Math.abs(button.center - metrics.counterCenter)).toBeLessThanOrEqual(10);
         expect(Math.abs(button.center - metrics.timerCenter)).toBeLessThanOrEqual(10);
       }
+
+      const [telop, speech, previous, next] = metrics.buttons;
+      expect(previous!.left - speech!.right).toBeGreaterThan(speech!.left - telop!.right + 2);
+      expect(next!.borderColor).not.toBe(previous!.borderColor);
+      expect(metrics.footerBorderWidth).toBeGreaterThanOrEqual(1);
+      expect(metrics.footerHasSurface).toBe(true);
       expect(metrics.rowSpread).toBeLessThanOrEqual(4);
       expect(metrics.footerHeight).toBeLessThanOrEqual(64);
       expect(metrics.footerScrollWidth).toBe(metrics.footerClientWidth);
+      expect(metrics.nextCueOpacity).toBeGreaterThan(0.5);
+      expect(metrics.nextCueInsideFrame).toBe(true);
+
+      if (orientation === "landscape") {
+        expect(telop!.flexDirection).toBe("row");
+        expect(next!.flexDirection).toBe("row-reverse");
+      } else {
+        expect(telop!.flexDirection).toBe("column");
+      }
     });
 
     test("moves pages with the footer controls", async ({ page }) => {
       await openNotes(page, 2);
 
       await action(page, "next").tap();
-      await expect(page).toHaveURL(/\/demo\/notes\/3\/$/);
-      await expect(page.locator(".notes")).toHaveAttribute("data-page", "3");
-      await expect(page.locator(".notes-footer [data-counter]")).toHaveText("3 / 8");
+      await expectOnPage(page, 3);
 
       await action(page, "previous").tap();
-      await expect(page).toHaveURL(/\/demo\/notes\/2\/$/);
-      await expect(page.locator(".notes")).toHaveAttribute("data-page", "2");
+      await expectOnPage(page, 2);
     });
 
     test("disables the footer controls at the deck edges", async ({ page }) => {
@@ -147,9 +197,7 @@ for (const [orientation, viewport] of [
 
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
 
-      await expect(page).toHaveURL(/\/demo\/notes\/3\/$/);
-      await expect(page.locator(".notes")).toHaveAttribute("data-page", "3");
-      await expect(page.locator(".notes-footer [data-counter]")).toHaveText("3 / 8");
+      await expectOnPage(page, 3);
       await expect(page.locator(".notes-group:not([hidden]) .notes-preview-next")).toBeVisible();
       await expect(
         page.locator(".notes-group:not([hidden]) .notes-preview-next .slide"),

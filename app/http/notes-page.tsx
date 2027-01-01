@@ -1,4 +1,5 @@
 import { HelpDialog } from "../components/help-dialog.tsx";
+import { NotesFooter, NotesNextTapOverlay } from "../components/notes-controls.tsx";
 import { Shell } from "../components/shell.tsx";
 import type { DeckEntry } from "../lib/decks.ts";
 import { renderNotes } from "../lib/notes.ts";
@@ -37,50 +38,7 @@ export function renderNotesPage(entry: DeckEntry, page: number): string {
             nextPreview={previews[index + 1] ?? ""}
           />
         ))}
-        <footer class="notes-footer">
-          <span class="notes-counter" data-counter>
-            {page} / {total}
-          </span>
-          <time class="notes-timer" data-timer>
-            00:00
-          </time>
-          <div class="notes-actions" role="group" aria-label="ノート操作">
-            <button
-              type="button"
-              class="notes-action"
-              data-notes-action="previous"
-              aria-label="前のページ"
-              disabled={page === 1}
-            >
-              前
-            </button>
-            <button
-              type="button"
-              class="notes-action"
-              data-notes-action="telop"
-              aria-label="テロップの表示切替"
-            >
-              テロップ
-            </button>
-            <button
-              type="button"
-              class="notes-action"
-              data-notes-action="speech"
-              aria-label="読み上げの開始と停止"
-            >
-              読み上げ
-            </button>
-            <button
-              type="button"
-              class="notes-action"
-              data-notes-action="next"
-              aria-label="次のページ"
-              disabled={!hasNext}
-            >
-              次
-            </button>
-          </div>
-        </footer>
+        <NotesFooter page={page} total={total} />
       </main>
       <HelpDialog screen="notes" />
     </Shell>
@@ -146,12 +104,7 @@ function NotesGroup({
               data-mode="preview"
               dangerouslySetInnerHTML={{ __html: nextPreview }}
             />
-            <button
-              type="button"
-              class="notes-next-tap"
-              data-notes-next-preview
-              aria-label="次のスライドへ"
-            />
+            <NotesNextTapOverlay />
           </div>
         </section>
       ) : null}

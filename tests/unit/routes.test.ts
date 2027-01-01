@@ -124,21 +124,40 @@ describe("notes page", () => {
     expect(shown).not.toContain(">Next</h2>");
   });
 
-  test("puts the four touch controls in the notes footer", () => {
+  test("puts the four touch controls in the notes footer with icons and semantic groups", () => {
     const footer = footerOf(renderNotesPage(deck, 6));
 
     expect(footer).toContain('role="group"');
     expect(footer).toContain('aria-label="ノート操作"');
-    expect(actionIn(footer, "previous")).toMatchObject({ label: "前のページ", text: "前" });
+    expect(actionOrderIn(footer)).toEqual(["telop", "speech", "previous", "next"]);
     expect(actionIn(footer, "telop")).toMatchObject({
       label: "テロップの表示切替",
       text: "テロップ",
+      hasDecorativeIcon: true,
+      group: "broadcast",
+      emphasis: "",
     });
     expect(actionIn(footer, "speech")).toMatchObject({
       label: "読み上げの開始と停止",
       text: "読み上げ",
+      hasDecorativeIcon: true,
+      group: "broadcast",
+      emphasis: "",
     });
-    expect(actionIn(footer, "next")).toMatchObject({ label: "次のページ", text: "次" });
+    expect(actionIn(footer, "previous")).toMatchObject({
+      label: "前のページ",
+      text: "前",
+      hasDecorativeIcon: true,
+      group: "navigation",
+      emphasis: "",
+    });
+    expect(actionIn(footer, "next")).toMatchObject({
+      label: "次のページ",
+      text: "次",
+      hasDecorativeIcon: true,
+      group: "navigation",
+      emphasis: "primary",
+    });
   });
 
   test("disables the previous control on the first page and the next control on the last", () => {
@@ -150,7 +169,7 @@ describe("notes page", () => {
     expect(actionIn(footerOf(renderNotesPage(deck, 8)), "next").disabled).toBe(true);
   });
 
-  test("covers the Next preview with a tap target that advances the page", () => {
+  test("covers the Next preview with a tap target and decorative advance cue", () => {
     const shown = visibleGroup(renderNotesPage(deck, 6), 6);
     const nextPanel = shown.slice(shown.indexOf('<section class="notes-panel notes-next">'));
 
@@ -159,6 +178,7 @@ describe("notes page", () => {
     expect(nextPanel).toMatch(
       /<button[^>]*class="notes-next-tap"[^>]*data-notes-next-preview[^>]*aria-label="次のスライドへ"/,
     );
+    expect(nextPanel).toContain('class="notes-next-cue" aria-hidden="true"');
     expect(nextPanel.indexOf("data-notes-next-preview")).toBeGreaterThan(
       nextPanel.indexOf("notes-preview-next"),
     );
@@ -190,21 +210,36 @@ function footerOf(html: string): string {
   return footer;
 }
 
+function actionOrderIn(footer: string): string[] {
+  return [...footer.matchAll(/data-notes-action="([^"]+)"/g)].map((match) => match[1] ?? "");
+}
+
 function actionIn(
   footer: string,
   action: string,
-): { label: string; text: string; disabled: boolean } {
+): {
+  label: string;
+  text: string;
+  disabled: boolean;
+  hasDecorativeIcon: boolean;
+  group: string;
+  emphasis: string;
+} {
   const match = footer.match(
-    new RegExp(`(<button([^>]*)data-notes-action="${action}"([^>]*)>)([^<]*)</button>`),
+    new RegExp(`(<button([^>]*)data-notes-action="${action}"([^>]*)>)([\\s\\S]*?)</button>`),
   );
   if (match === null) {
     throw new Error(`the ${action} control is missing`);
   }
   const attributes = `${match[2]}${match[3]}`;
+  const body = match[4] ?? "";
   return {
     label: /aria-label="([^"]*)"/.exec(attributes)?.[1] ?? "",
-    text: match[4] ?? "",
+    text: body.replace(/<[^>]+>/g, "").trim(),
     disabled: /\sdisabled(?![\w-])/.test(attributes),
+    hasDecorativeIcon: /<svg[^>]*aria-hidden="true"/.test(body),
+    group: /data-notes-group="([^"]*)"/.exec(attributes)?.[1] ?? "",
+    emphasis: /data-notes-emphasis="([^"]*)"/.exec(attributes)?.[1] ?? "",
   };
 }
 
