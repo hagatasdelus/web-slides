@@ -191,6 +191,63 @@ for (const [orientation, viewport] of [
       expect(metrics.overlayMatchesPreview).toBe(true);
     });
 
+    test("clears a pending g sequence when a footer control is clicked", async ({ page }) => {
+      await openNotes(page, 2);
+      await action(page, "telop").focus();
+
+      const dataPage = await page.evaluate(() => {
+        const target = document.activeElement as HTMLElement;
+        target.dispatchEvent(new KeyboardEvent("keydown", { key: "g", bubbles: true }));
+        (target as HTMLButtonElement).click();
+        target.dispatchEvent(new KeyboardEvent("keydown", { key: "g", bubbles: true }));
+        return document.querySelector(".notes")?.getAttribute("data-page");
+      });
+
+      expect(dataPage).toBe("2");
+    });
+
+    test("removes the shadow from disabled footer controls in the light theme", async ({
+      page,
+    }) => {
+      await openNotes(page, 1);
+      await page.evaluate(() => {
+        document.documentElement.dataset.theme = "light";
+      });
+
+      await expect(action(page, "previous")).toBeDisabled();
+      await expect(action(page, "previous")).toHaveCSS("box-shadow", "none");
+      await expect(action(page, "telop")).not.toHaveCSS("box-shadow", "none");
+    });
+
+    test("keeps the footer content inside the safe area", async ({ page, context }) => {
+      const insets =
+        orientation === "portrait"
+          ? { top: 47, left: 0, bottom: 34, right: 0 }
+          : { top: 0, left: 44, bottom: 21, right: 44 };
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets });
+      await openNotes(page, 2);
+
+      const layout = await page.evaluate(() => {
+        const items = [
+          ...document.querySelectorAll<HTMLElement>(
+            ".notes-footer .notes-counter, .notes-footer .notes-timer, .notes-footer [data-notes-action]",
+          ),
+        ].map((element) => {
+          const box = element.getBoundingClientRect();
+          return { left: box.left, right: box.right, bottom: box.bottom };
+        });
+        return { items, width: innerWidth, height: innerHeight };
+      });
+
+      expect(layout.items).toHaveLength(6);
+      for (const item of layout.items) {
+        expect(item.bottom).toBeLessThanOrEqual(layout.height - insets.bottom + 0.5);
+        expect(item.left).toBeGreaterThanOrEqual(insets.left - 0.5);
+        expect(item.right).toBeLessThanOrEqual(layout.width - insets.right + 0.5);
+      }
+    });
+
     test("moves pages with the footer controls", async ({ page }) => {
       await openNotes(page, 2);
 
@@ -293,6 +350,59 @@ for (const [orientation, viewport] of [
       await expectOnPage(page, 1);
 
       await audiencePage.close();
+    });
+
+    test("keeps toggle states in sync after reloading notes and when toggled on the audience", async ({
+      page,
+      context,
+    }) => {
+      const audiencePage = await twoWindows(context, page);
+      await expect(audiencePage.locator(".telop")).toBeVisible();
+      await expect(action(page, "telop")).toHaveAttribute("aria-pressed", "true");
+      await expect(action(page, "speech")).toHaveAttribute("aria-pressed", "false");
+
+      await action(page, "telop").tap();
+      await expect(audiencePage.locator(".telop")).toBeHidden();
+      await expect(action(page, "telop")).toHaveAttribute("aria-pressed", "false");
+
+      await page.reload();
+      await expect(page.locator('html[data-client="ready"]')).toBeAttached();
+      await expect(action(page, "telop")).toHaveAttribute("aria-pressed", "false");
+      await expect(action(page, "speech")).toHaveAttribute("aria-pressed", "false");
+
+      await audiencePage.bringToFront();
+      await audiencePage.keyboard.press("v");
+      await expect(audiencePage.locator(".deck")).toHaveAttribute("data-speaking", "true");
+      await expect(action(page, "speech")).toHaveAttribute("aria-pressed", "true");
+
+      await audiencePage.keyboard.press("t");
+      await expect(audiencePage.locator(".telop")).toBeVisible();
+      await expect(action(page, "telop")).toHaveAttribute("aria-pressed", "true");
+
+      await page.bringToFront();
+      await action(page, "speech").tap();
+      await expect(audiencePage.locator(".deck")).not.toHaveAttribute("data-speaking", "true");
+      await expect(action(page, "speech")).toHaveAttribute("aria-pressed", "false");
+      await audiencePage.close();
+    });
+
+    test("ignores toggle state messages that are malformed or for another deck", async ({
+      page,
+    }) => {
+      await openNotes(page, 2);
+      await expect(action(page, "telop")).toHaveAttribute("aria-pressed", "true");
+
+      await page.evaluate(() => {
+        const channel = new BroadcastChannel("slides-toggles");
+        channel.postMessage({ deck: "demo", state: { telop: false, speech: false } });
+        channel.postMessage({ deck: "other", state: { telop: true, speech: true } });
+        channel.postMessage({ deck: "demo", state: { telop: "yes", speech: true } });
+        channel.postMessage(null);
+        channel.close();
+      });
+
+      await expect(action(page, "telop")).toHaveAttribute("aria-pressed", "false");
+      await expect(action(page, "speech")).toHaveAttribute("aria-pressed", "false");
     });
   });
 }

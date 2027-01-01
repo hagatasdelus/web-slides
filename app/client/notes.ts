@@ -17,6 +17,7 @@ import { toggleFullscreen } from "./fullscreen.ts";
 import { createIntentSender } from "./intents.ts";
 import { createSync } from "./sync.ts";
 import { mountTimer } from "./timer.ts";
+import { listenToggleStates } from "./toggles.ts";
 
 export function mountNotes(notes: HTMLElement): void {
   const slug = notes.dataset.deck ?? "";
@@ -28,15 +29,11 @@ export function mountNotes(notes: HTMLElement): void {
   const telopButton = notes.querySelector<HTMLButtonElement>('[data-notes-action="telop"]');
   const speechButton = notes.querySelector<HTMLButtonElement>('[data-notes-action="speech"]');
   const gg = createGgDetector();
-  let telopOn = document.documentElement.dataset.telop === "true";
-  let speechOn = false;
 
-  const paintToggles = () => {
-    telopButton?.setAttribute("aria-pressed", String(telopOn));
-    speechButton?.setAttribute("aria-pressed", String(speechOn));
-  };
-
-  paintToggles();
+  listenToggleStates(slug, ({ telop, speech }) => {
+    telopButton?.setAttribute("aria-pressed", String(telop));
+    speechButton?.setAttribute("aria-pressed", String(speech));
+  });
 
   document.addEventListener("focusin", () => gg.reset());
   document.addEventListener("focusout", () => gg.reset());
@@ -143,15 +140,7 @@ export function mountNotes(notes: HTMLElement): void {
   const go = (target: number) => show(target);
 
   const applyIntent = (intent: KeyIntent) => {
-    if (intent === "telop") {
-      telopOn = !telopOn;
-      paintToggles();
-      intents.send(intent);
-      return;
-    }
-    if (intent === "speech") {
-      speechOn = !speechOn;
-      paintToggles();
+    if (intent === "telop" || intent === "speech") {
       intents.send(intent);
       return;
     }
@@ -161,6 +150,7 @@ export function mountNotes(notes: HTMLElement): void {
   };
 
   notes.addEventListener("click", (event) => {
+    gg.reset();
     if (!(event.target instanceof Element)) {
       return;
     }
