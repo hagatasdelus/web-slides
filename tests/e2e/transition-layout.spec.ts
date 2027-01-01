@@ -269,7 +269,7 @@ test("reserves space for inline siblings before an embedded post", async ({ page
   await page.keyboard.press("ArrowRight");
   await expect(page.locator('.deck[data-mode="audience"]')).toHaveAttribute("data-page", "3");
   await expect(activeFigure).toHaveAttribute("data-embed-state", "ready", { timeout: 6000 });
-  await expect.poll(() => scaleOf(activeFigure)).toBeLessThan(1);
+  await expect.poll(() => scaleOf(activeFigure)).toBeGreaterThan(withInline);
   await waitForPageTransition(page);
   const withoutInline = await scaleOf(activeFigure);
 

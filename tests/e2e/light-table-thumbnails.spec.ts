@@ -134,6 +134,38 @@ test("keeps every text ratio proportional to the slide at 1920x1080", async ({ p
   }
 });
 
+test("reserves the telop band above wide image-only thumbnails", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/demo/notes/8/");
+  await expect(page.locator('[data-client="ready"]')).toBeAttached();
+  const ratio = await page
+    .locator(".notes-group:not([hidden]) .notes-preview:not(.notes-preview-next) .slide")
+    .evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return Number.parseFloat(getComputedStyle(element).paddingTop) / rect.height;
+    });
+  expect(ratio).toBeCloseTo(0.0756, 3);
+});
+
+test("does not carry the audience fit scale into light table thumbnails", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/long-demo/2/");
+  await expect(page.locator('[data-client="ready"]')).toBeAttached();
+  await expect
+    .poll(() =>
+      page
+        .locator(".slide.active")
+        .evaluate((element) => (element as HTMLElement).style.getPropertyValue("--slide-fit")),
+    )
+    .not.toBe("");
+  await page.keyboard.press("o");
+  await expect(page.locator(".light-table")).toBeVisible();
+  const zoom = await page
+    .locator('.light-table-cell[data-page="2"] .slide-body')
+    .evaluate((element) => getComputedStyle(element).zoom);
+  expect(zoom).toBe("1");
+});
+
 test.describe("on a phone in portrait", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 

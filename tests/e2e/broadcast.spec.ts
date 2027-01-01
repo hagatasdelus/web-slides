@@ -32,12 +32,13 @@ test("takes a newer message and ignores an older one", async ({ context }) => {
   await cutPolling(audience);
   await audience.goto("/demo/2/");
 
+  const now = Date.now();
   await post(sender, {
     deck: "demo",
     page: 4,
     selection: "",
     pointer: null,
-    updatedAt: "2026-01-01T00:00:02.000Z",
+    updatedAt: new Date(now + 60_000).toISOString(),
   });
   await expect(audience.locator(".deck")).toHaveAttribute("data-page", "4");
 
@@ -46,7 +47,7 @@ test("takes a newer message and ignores an older one", async ({ context }) => {
     page: 6,
     selection: "",
     pointer: null,
-    updatedAt: "2026-01-01T00:00:01.000Z",
+    updatedAt: new Date(now + 30_000).toISOString(),
   });
   await expect(audience.locator(".deck")).toHaveAttribute("data-page", "4");
 });

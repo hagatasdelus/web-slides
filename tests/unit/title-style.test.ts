@@ -118,7 +118,7 @@ describe("title slide typography", () => {
 
   test("matches the light table thumbnail padding and alignment to the notes preview", () => {
     expect(bodyFor(".light-table-frame .slide")).toContain("text-align: start;");
-    expect(bodyFor(".light-table-frame .slide")).toContain("padding: 6cqh 8cqi 11cqh;");
+    expect(bodyFor(".light-table-frame .slide")).toContain("padding: 6cqh 8cqi 6cqh;");
     expect(bodyFor(".light-table-frame .slide.title")).toContain("padding-inline: 8.9cqi;");
     expect(bodyFor(".light-table-frame .slide.title")).toContain("padding-bottom: 9cqh;");
     expect(bodyFor(".slide.center .slide-body")).toContain("text-align: center;");
@@ -147,7 +147,7 @@ describe("title slide typography", () => {
 
   test("uses the wider title padding", () => {
     expect(bodyFor(".slide.title")).toContain("padding-inline: 8.9vw;");
-    expect(bodyFor(".slide.title")).toContain("padding-bottom: max(9vh, calc(3.9rem + 2px));");
+    expect(bodyFor(".slide.title")).toContain("padding-bottom: max(9vh, calc(2.7rem + 0.25rem));");
     expect(bodyFor(".slide.title .title-image")).toContain("/ 0.822");
     expect(bodyFor(".notes-preview .slide.title")).toContain("padding-inline: 8.9cqi;");
   });
