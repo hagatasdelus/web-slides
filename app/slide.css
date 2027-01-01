@@ -1256,6 +1256,19 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
       "footer";
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
   }
+
+  .notes-frame.notes-frame-notes {
+    place-items: normal;
+    padding: 1rem;
+  }
+
+  .notes-frame-notes > :first-child {
+    margin-top: 0;
+  }
+
+  .notes-frame-notes > :last-child {
+    margin-bottom: 0;
+  }
 }
 
 @media (width < 900px) and (height < 560px) {
