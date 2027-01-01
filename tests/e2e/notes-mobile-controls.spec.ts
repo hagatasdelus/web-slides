@@ -197,6 +197,46 @@ test.describe("on a narrow portrait phone", () => {
   });
 });
 
+for (const { viewport, insets } of [
+  { viewport: portrait, insets: { top: 47, left: 0, bottom: 34, right: 0 } },
+  { viewport: { width: 375, height: 812 }, insets: { top: 47, left: 0, bottom: 34, right: 0 } },
+  { viewport: { width: 320, height: 568 }, insets: { top: 0, left: 20, bottom: 34, right: 20 } },
+  { viewport: landscape, insets: { top: 0, left: 44, bottom: 21, right: 44 } },
+]) {
+  test(`keeps the footer content inside the safe area at ${viewport.width}x${viewport.height}`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true });
+    try {
+      const page = await context.newPage();
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets });
+      await openNotes(page, 2);
+
+      const layout = await page.evaluate(() => {
+        const items = [
+          ...document.querySelectorAll<HTMLElement>(
+            ".notes-footer .notes-counter, .notes-footer .notes-timer, .notes-footer [data-notes-action]",
+          ),
+        ].map((element) => {
+          const box = element.getBoundingClientRect();
+          return { left: box.left, right: box.right, bottom: box.bottom };
+        });
+        return { items, width: innerWidth, height: innerHeight };
+      });
+
+      expect(layout.items).toHaveLength(6);
+      for (const item of layout.items) {
+        expect(item.bottom).toBeLessThanOrEqual(layout.height - insets.bottom + 0.5);
+        expect(item.left).toBeGreaterThanOrEqual(insets.left - 0.5);
+        expect(item.right).toBeLessThanOrEqual(layout.width - insets.right + 0.5);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 for (const [orientation, viewport] of [
   ["portrait", portrait],
   ["landscape", landscape],
@@ -278,35 +318,6 @@ for (const [orientation, viewport] of [
       await expect(action(page, "previous")).toBeDisabled();
       await expect(action(page, "previous")).toHaveCSS("box-shadow", "none");
       await expect(action(page, "telop")).not.toHaveCSS("box-shadow", "none");
-    });
-
-    test("keeps the footer content inside the safe area", async ({ page, context }) => {
-      const insets =
-        orientation === "portrait"
-          ? { top: 47, left: 0, bottom: 34, right: 0 }
-          : { top: 0, left: 44, bottom: 21, right: 44 };
-      const cdp = await context.newCDPSession(page);
-      await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets });
-      await openNotes(page, 2);
-
-      const layout = await page.evaluate(() => {
-        const items = [
-          ...document.querySelectorAll<HTMLElement>(
-            ".notes-footer .notes-counter, .notes-footer .notes-timer, .notes-footer [data-notes-action]",
-          ),
-        ].map((element) => {
-          const box = element.getBoundingClientRect();
-          return { left: box.left, right: box.right, bottom: box.bottom };
-        });
-        return { items, width: innerWidth, height: innerHeight };
-      });
-
-      expect(layout.items).toHaveLength(6);
-      for (const item of layout.items) {
-        expect(item.bottom).toBeLessThanOrEqual(layout.height - insets.bottom + 0.5);
-        expect(item.left).toBeGreaterThanOrEqual(insets.left - 0.5);
-        expect(item.right).toBeLessThanOrEqual(layout.width - insets.right + 0.5);
-      }
     });
 
     test("moves pages with the footer controls", async ({ page }) => {
