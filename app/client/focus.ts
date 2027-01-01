@@ -15,6 +15,8 @@ export function focusOf(target: EventTarget | null): FocusLike {
     isVerticalToggle:
       element !== null && element.closest("body > main.stage > .vertical-toggle") !== null,
     isActionButton:
-      element !== null && element.closest("body > main.stage > .mobile-actions button") !== null,
+      element !== null &&
+      (element.closest("body > main.stage > .mobile-actions button") !== null ||
+        element.closest(".notes-footer [data-notes-action]") !== null),
   };
 }

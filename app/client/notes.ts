@@ -4,6 +4,7 @@ import {
   isModified,
   keyIntent,
   pageAfter,
+  preservesToggleActivation,
   type KeyIntent,
 } from "../lib/keymap.ts";
 import { isNotesControlDisabled, parseNotesAction } from "../lib/notes-controls.ts";
@@ -24,7 +25,18 @@ export function mountNotes(notes: HTMLElement): void {
   const counter = notes.querySelector<HTMLElement>("[data-counter]");
   const previousButton = notes.querySelector<HTMLButtonElement>('[data-notes-action="previous"]');
   const nextButton = notes.querySelector<HTMLButtonElement>('[data-notes-action="next"]');
+  const telopButton = notes.querySelector<HTMLButtonElement>('[data-notes-action="telop"]');
+  const speechButton = notes.querySelector<HTMLButtonElement>('[data-notes-action="speech"]');
   const gg = createGgDetector();
+  let telopOn = document.documentElement.dataset.telop === "true";
+  let speechOn = false;
+
+  const paintToggles = () => {
+    telopButton?.setAttribute("aria-pressed", String(telopOn));
+    speechButton?.setAttribute("aria-pressed", String(speechOn));
+  };
+
+  paintToggles();
 
   document.addEventListener("focusin", () => gg.reset());
   document.addEventListener("focusout", () => gg.reset());
@@ -131,7 +143,15 @@ export function mountNotes(notes: HTMLElement): void {
   const go = (target: number) => show(target);
 
   const applyIntent = (intent: KeyIntent) => {
-    if (intent === "telop" || intent === "speech") {
+    if (intent === "telop") {
+      telopOn = !telopOn;
+      paintToggles();
+      intents.send(intent);
+      return;
+    }
+    if (intent === "speech") {
+      speechOn = !speechOn;
+      paintToggles();
       intents.send(intent);
       return;
     }
@@ -160,7 +180,12 @@ export function mountNotes(notes: HTMLElement): void {
   });
 
   window.addEventListener("keydown", (event) => {
-    if (isModified(event) || ignoresKey(focusOf(event.target))) {
+    const focus = focusOf(event.target);
+    if (isModified(event) || ignoresKey(focus)) {
+      return;
+    }
+    if (preservesToggleActivation(focus, event.key)) {
+      gg.reset();
       return;
     }
 

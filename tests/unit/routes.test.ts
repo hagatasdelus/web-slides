@@ -133,6 +133,7 @@ describe("notes page", () => {
     expect(actionIn(footer, "telop")).toMatchObject({
       label: "テロップの表示切替",
       text: "",
+      pressed: "true",
       hasDecorativeIcon: true,
       group: "broadcast",
       emphasis: "",
@@ -140,6 +141,7 @@ describe("notes page", () => {
     expect(actionIn(footer, "speech")).toMatchObject({
       label: "読み上げの開始と停止",
       text: "",
+      pressed: "false",
       hasDecorativeIcon: true,
       group: "broadcast",
       emphasis: "",
@@ -147,6 +149,7 @@ describe("notes page", () => {
     expect(actionIn(footer, "previous")).toMatchObject({
       label: "前のページ",
       text: "",
+      pressed: "",
       hasDecorativeIcon: true,
       group: "navigation",
       emphasis: "",
@@ -154,9 +157,21 @@ describe("notes page", () => {
     expect(actionIn(footer, "next")).toMatchObject({
       label: "次のページ",
       text: "",
+      pressed: "",
       hasDecorativeIcon: true,
       group: "navigation",
       emphasis: "primary",
+    });
+  });
+
+  test("hides the telop control when the deck disables telop", () => {
+    const entry = { ...deck, frontmatter: { ...deck.frontmatter, telop: false } };
+    const footer = footerOf(renderNotesPage(entry, 6));
+
+    expect(actionOrderIn(footer)).toEqual(["speech", "previous", "next"]);
+    expect(actionIn(footer, "speech")).toMatchObject({
+      label: "読み上げの開始と停止",
+      pressed: "false",
     });
   });
 
@@ -169,18 +184,17 @@ describe("notes page", () => {
     expect(actionIn(footerOf(renderNotesPage(deck, 8)), "next").disabled).toBe(true);
   });
 
-  test("covers the Next preview with a tap target and decorative advance cue", () => {
+  test("covers the Next preview with an invisible tap target and no visible control", () => {
     const shown = visibleGroup(renderNotesPage(deck, 6), 6);
     const nextPanel = shown.slice(shown.indexOf('<section class="notes-panel notes-next">'));
 
     expect(nextPanel).toContain("notes-panel notes-next");
     expect(nextPanel.match(/<button[^>]*data-notes-next-preview/g)).toHaveLength(1);
-    expect(nextPanel).toMatch(
-      /<button[^>]*class="notes-next-tap"[^>]*data-notes-next-preview[^>]*aria-label="次のスライドへ"/,
+    const overlay = nextPanel.match(
+      /<button(?=[^>]*class="notes-next-tap")(?=[^>]*data-notes-next-preview)(?=[^>]*aria-label="次のスライドへ")[^>]*>([\s\S]*?)<\/button>/,
     );
-    expect(nextPanel).toContain('class="notes-next-cue" aria-hidden="true"');
-    const cue = nextPanel.match(/<span class="notes-next-cue"[\s\S]*?<\/span>/)?.[0] ?? "";
-    expect(cue.replace(/<[^>]+>/g, "").trim()).toBe("");
+    expect(overlay?.[1]?.trim()).toBe("");
+    expect(nextPanel).not.toContain("notes-next-cue");
     expect(nextPanel.indexOf("data-notes-next-preview")).toBeGreaterThan(
       nextPanel.indexOf("notes-preview-next"),
     );
@@ -222,6 +236,7 @@ function actionIn(
 ): {
   label: string;
   text: string;
+  pressed: string;
   disabled: boolean;
   hasDecorativeIcon: boolean;
   group: string;
@@ -238,6 +253,7 @@ function actionIn(
   return {
     label: /aria-label="([^"]*)"/.exec(attributes)?.[1] ?? "",
     text: body.replace(/<[^>]+>/g, "").trim(),
+    pressed: /aria-pressed="([^"]*)"/.exec(attributes)?.[1] ?? "",
     disabled: /\sdisabled(?![\w-])/.test(attributes),
     hasDecorativeIcon: /<svg[^>]*aria-hidden="true"/.test(body),
     group: /data-notes-group="([^"]*)"/.exec(attributes)?.[1] ?? "",

@@ -38,7 +38,7 @@ export function renderNotesPage(entry: DeckEntry, page: number): string {
             nextPreview={previews[index + 1] ?? ""}
           />
         ))}
-        <NotesFooter page={page} total={total} />
+        <NotesFooter page={page} total={total} telop={entry.frontmatter.telop} />
       </main>
       <HelpDialog screen="notes" />
     </Shell>
@@ -96,15 +96,17 @@ function NotesGroup({
         <section class="notes-panel notes-next">
           <h2 class="notes-panel-title">Next</h2>
           <div class="notes-frame">
-            <div
-              class="deck notes-preview notes-preview-next"
-              data-deck={entry.slug}
-              data-current={page + 1}
-              data-total={total}
-              data-mode="preview"
-              dangerouslySetInnerHTML={{ __html: nextPreview }}
-            />
-            <NotesNextTapOverlay />
+            <div class="notes-next-stage">
+              <div
+                class="deck notes-preview notes-preview-next"
+                data-deck={entry.slug}
+                data-current={page + 1}
+                data-total={total}
+                data-mode="preview"
+                dangerouslySetInnerHTML={{ __html: nextPreview }}
+              />
+              <NotesNextTapOverlay />
+            </div>
           </div>
         </section>
       ) : null}

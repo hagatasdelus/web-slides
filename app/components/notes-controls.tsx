@@ -4,7 +4,15 @@ import {
   type NotesControlAction,
 } from "../lib/notes-controls.ts";
 
-export function NotesFooter({ page, total }: { page: number; total: number }) {
+export function NotesFooter({
+  page,
+  total,
+  telop,
+}: {
+  page: number;
+  total: number;
+  telop: boolean;
+}) {
   return (
     <footer class="notes-footer">
       <span class="notes-counter" data-counter>
@@ -14,7 +22,7 @@ export function NotesFooter({ page, total }: { page: number; total: number }) {
         00:00
       </time>
       <div class="notes-actions" role="group" aria-label="ノート操作">
-        {NOTES_CONTROLS.map((control) => (
+        {NOTES_CONTROLS.filter((control) => telop || control.action !== "telop").map((control) => (
           <button
             type="button"
             class="notes-action"
@@ -22,6 +30,7 @@ export function NotesFooter({ page, total }: { page: number; total: number }) {
             data-notes-group={control.group}
             data-notes-emphasis={control.emphasis}
             aria-label={control.ariaLabel}
+            aria-pressed={togglePressed(control.action)}
             disabled={isNotesControlDisabled(control.action, page, total)}
           >
             <NotesActionIcon action={control.action} />
@@ -32,6 +41,16 @@ export function NotesFooter({ page, total }: { page: number; total: number }) {
   );
 }
 
+function togglePressed(action: NotesControlAction): "true" | "false" | undefined {
+  if (action === "telop") {
+    return "true";
+  }
+  if (action === "speech") {
+    return "false";
+  }
+  return undefined;
+}
+
 export function NotesNextTapOverlay() {
   return (
     <button
@@ -39,26 +58,7 @@ export function NotesNextTapOverlay() {
       class="notes-next-tap"
       data-notes-next-preview
       aria-label="次のスライドへ"
-    >
-      <span class="notes-next-cue" aria-hidden="true">
-        <svg
-          class="notes-next-cue-icon"
-          viewBox="0 0 16 16"
-          width="12"
-          height="12"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path d="M3.5 8h9" />
-          <path d="M8.5 4l4 4-4 4" />
-        </svg>
-      </span>
-    </button>
+    />
   );
 }
 

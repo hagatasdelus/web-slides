@@ -1164,8 +1164,15 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
   display: none;
 }
 
-.notes-next .notes-frame {
+.notes-next-stage {
   position: relative;
+  width: min(100cqi - 1rem, (100cqh - 1rem) * 16 / 9);
+  aspect-ratio: 16 / 9;
+}
+
+.notes-next-stage .notes-preview {
+  width: 100%;
+  height: 100%;
 }
 
 .notes-preview-next {
@@ -1176,6 +1183,7 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
 }
 
 .notes-next-tap {
+  display: none;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1194,47 +1202,10 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
   border-radius: 0.35rem;
 }
 
-.notes-next-cue {
-  position: absolute;
-  right: 0.6rem;
-  bottom: 0.6rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.65rem;
-  height: 1.65rem;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, var(--accent) 44%, var(--line));
-  border-radius: 0.45rem;
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 32%);
-  pointer-events: none;
-  opacity: 0;
-  transform: translateX(-2px);
-  transition:
-    opacity 160ms ease-out,
-    transform 160ms ease-out,
-    border-color 160ms ease-out,
-    background-color 160ms ease-out;
-}
-
-.notes-next-cue-icon {
-  width: 0.9rem;
-  height: 0.9rem;
-  color: var(--accent);
-  flex: none;
-}
-
 .notes-next .notes-frame:has(.notes-next-tap:hover) .notes-preview-next,
 .notes-next .notes-frame:has(.notes-next-tap:focus-visible) .notes-preview-next {
   opacity: 0.82;
   border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
-}
-
-.notes-next-tap:hover .notes-next-cue,
-.notes-next-tap:focus-visible .notes-next-cue {
-  opacity: 1;
-  transform: translateX(0);
 }
 
 .notes-next .notes-frame:has(.notes-next-tap:active) .notes-preview-next {
@@ -1243,12 +1214,11 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
   transform: scale(0.985);
 }
 
-.notes-next-tap:active .notes-next-cue {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 22%, var(--bg));
-}
-
 @media (pointer: coarse) and (hover: none) {
+  .notes-next-tap {
+    display: block;
+  }
+
   .notes-footer {
     justify-content: flex-start;
     gap: 0.5rem;
@@ -1365,6 +1335,22 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
     color: var(--accent);
   }
 
+  .notes-action[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent) 22%, var(--bg)),
+      color-mix(in srgb, var(--accent) 12%, var(--bg))
+    );
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--accent) 28%, transparent),
+      0 1px 3px rgb(0 0 0 / 26%);
+  }
+
+  .notes-action[aria-pressed="true"] .notes-action-icon {
+    color: var(--accent);
+  }
+
   .notes-action:not(:disabled):active {
     transform: scale(0.95);
     border-color: color-mix(in srgb, var(--fg) 32%, var(--line));
@@ -1399,19 +1385,10 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
     color: var(--muted);
   }
 
-  .notes-next-cue {
-    opacity: 0.92;
-    transform: none;
-  }
-
   html[data-theme="light"] .notes-action {
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--bg) 80%, transparent),
       0 1px 2px rgb(0 0 0 / 8%);
-  }
-
-  html[data-theme="light"] .notes-next-cue {
-    box-shadow: 0 2px 6px rgb(0 0 0 / 10%);
   }
 }
 
@@ -1437,6 +1414,14 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
   .notes-action-icon {
     width: 1rem;
     height: 1rem;
+  }
+}
+
+@media (pointer: coarse) and (hover: none) and (orientation: portrait) and (width <= 340px) {
+  .notes-footer {
+    gap: 0.3rem;
+    padding-left: 0.5rem;
+    padding-right: 0.25rem;
   }
 }
 

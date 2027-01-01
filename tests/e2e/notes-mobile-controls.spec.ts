@@ -11,8 +11,8 @@ const landscape = { width: 844, height: 390 };
 const action = (page: Page, name: string) =>
   page.locator(`.notes-footer [data-notes-action="${name}"]`);
 
-const openNotes = async (page: Page, number: number) => {
-  await page.goto(`/demo/notes/${number}/`);
+const openNotes = async (page: Page, number: number, deck = "demo") => {
+  await page.goto(`/${deck}/notes/${number}/`);
   await expect(page.locator('html[data-client="ready"]')).toBeAttached();
 };
 
@@ -54,14 +54,15 @@ const measureFooterLayout = (page: Page) =>
     const timer = document
       .querySelector<HTMLElement>(".notes-footer [data-timer]")!
       .getBoundingClientRect();
-    const nextFrame = document
-      .querySelector<HTMLElement>(".notes-group:not([hidden]) .notes-next .notes-frame")!
+    const nextPreview = document
+      .querySelector<HTMLElement>(".notes-group:not([hidden]) .notes-preview-next")!
       .getBoundingClientRect();
-    const nextCue = document.querySelector<HTMLElement>(
-      ".notes-group:not([hidden]) .notes-next-cue",
-    )!;
-    const nextCueBox = nextCue.getBoundingClientRect();
+    const nextOverlay = document
+      .querySelector<HTMLElement>(".notes-group:not([hidden]) .notes-next-tap")!
+      .getBoundingClientRect();
     return {
+      footerLeft: footerBox.left,
+      footerRight: footerBox.right,
       footerHeight: footerBox.height,
       footerBorderWidth: Number.parseFloat(footerStyle.borderTopWidth),
       footerHasSurface:
@@ -73,13 +74,11 @@ const measureFooterLayout = (page: Page) =>
         Math.max(...buttons.map(({ top }) => top)) - Math.min(...buttons.map(({ top }) => top)),
       counterCenter: (counter.top + counter.bottom) / 2,
       timerCenter: (timer.top + timer.bottom) / 2,
-      nextCueText: nextCue.textContent?.trim() ?? "",
-      nextCueOpacity: Number(getComputedStyle(nextCue).opacity),
-      nextCueInsideFrame:
-        nextCueBox.left >= nextFrame.left &&
-        nextCueBox.right <= nextFrame.right + 0.5 &&
-        nextCueBox.top >= nextFrame.top &&
-        nextCueBox.bottom <= nextFrame.bottom + 0.5,
+      overlayMatchesPreview:
+        Math.abs(nextOverlay.left - nextPreview.left) <= 0.5 &&
+        Math.abs(nextOverlay.right - nextPreview.right) <= 0.5 &&
+        Math.abs(nextOverlay.top - nextPreview.top) <= 0.5 &&
+        Math.abs(nextOverlay.bottom - nextPreview.bottom) <= 0.5,
       buttons,
     };
   });
@@ -108,10 +107,33 @@ test("keeps the notes footer controls hidden on desktop", async ({ page }) => {
   }
   await expect(page.locator(".notes-footer [data-counter]")).toBeVisible();
   await expect(page.locator(".notes-footer [data-timer]")).toBeVisible();
-  await expect(page.locator(".notes-group:not([hidden]) .notes-next-cue")).toHaveCSS(
-    "opacity",
-    "0",
-  );
+  await expect(page.locator(".notes-group:not([hidden]) .notes-next-tap")).toBeHidden();
+  await expect(page.locator(".notes-group:not([hidden]) .notes-next-cue")).toHaveCount(0);
+  await page
+    .locator(".notes-group:not([hidden]) .notes-preview-next")
+    .click({ position: { x: 10, y: 10 } });
+  await expectOnPage(page, 2);
+});
+
+test.describe("on a narrow portrait phone", () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+
+  test("keeps all four footer controls inside the dock", async ({ page }) => {
+    await openNotes(page, 2, "long-demo");
+
+    const metrics = await measureFooterLayout(page);
+
+    expect(metrics.buttons).toHaveLength(4);
+    expect(metrics.footerScrollWidth).toBe(metrics.footerClientWidth);
+    for (const button of metrics.buttons) {
+      expect(button.width).toBeGreaterThanOrEqual(36);
+      expect(button.height).toBeGreaterThanOrEqual(36);
+      expect(button.left).toBeGreaterThanOrEqual(metrics.footerLeft);
+      expect(button.right).toBeLessThanOrEqual(
+        metrics.footerRight - metrics.footerBorderWidth + 0.5,
+      );
+    }
+  });
 });
 
 for (const [orientation, viewport] of [
@@ -158,9 +180,15 @@ for (const [orientation, viewport] of [
       expect(metrics.rowSpread).toBeLessThanOrEqual(4);
       expect(metrics.footerHeight).toBeLessThanOrEqual(64);
       expect(metrics.footerScrollWidth).toBe(metrics.footerClientWidth);
-      expect(metrics.nextCueText).toBe("");
-      expect(metrics.nextCueOpacity).toBeGreaterThan(0.5);
-      expect(metrics.nextCueInsideFrame).toBe(true);
+      for (const button of metrics.buttons) {
+        expect(button.left).toBeGreaterThanOrEqual(metrics.footerLeft);
+        expect(button.right).toBeLessThanOrEqual(
+          metrics.footerRight - metrics.footerBorderWidth + 0.5,
+        );
+      }
+      await expect(page.locator(".notes-group:not([hidden]) .notes-next-cue")).toHaveCount(0);
+      await expect(page.locator(".notes-group:not([hidden]) .notes-next-tap")).toBeVisible();
+      expect(metrics.overlayMatchesPreview).toBe(true);
     });
 
     test("moves pages with the footer controls", async ({ page }) => {
@@ -183,8 +211,17 @@ for (const [orientation, viewport] of [
       await expect(action(page, "next")).toBeDisabled();
     });
 
-    test("advances to the next page when tapping the Next preview", async ({ page }) => {
+    test("advances only when tapping the Next preview", async ({ page }) => {
       await openNotes(page, 2);
+      await expect(page.locator(".notes-group:not([hidden]) .notes-next-cue")).toHaveCount(0);
+
+      const frame = page.locator(".notes-group:not([hidden]) .notes-next .notes-frame");
+      const frameBox = await frame.boundingBox();
+      if (frameBox === null) {
+        throw new Error("the Next frame was not laid out");
+      }
+      await page.touchscreen.tap(frameBox.x + 2, frameBox.y + frameBox.height / 2);
+      await expectOnPage(page, 2);
 
       const preview = page.locator(".notes-group:not([hidden]) .notes-preview-next");
       const box = await preview.boundingBox();
@@ -192,7 +229,7 @@ for (const [orientation, viewport] of [
         throw new Error("the Next preview was not laid out");
       }
 
-      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await page.touchscreen.tap(box.x + box.width - 8, box.y + box.height - 8);
 
       await expectOnPage(page, 3);
       await expect(page.locator(".notes-group:not([hidden]) .notes-preview-next")).toBeVisible();
@@ -207,20 +244,54 @@ for (const [orientation, viewport] of [
     }) => {
       const audiencePage = await twoWindows(context, page);
       await expect(audiencePage.locator(".telop")).toBeVisible();
+      await expect(action(page, "telop")).toHaveAttribute("aria-pressed", "true");
+      await expect(action(page, "speech")).toHaveAttribute("aria-pressed", "false");
 
       await action(page, "telop").tap();
       await expect(audiencePage.locator(".telop")).toBeHidden();
+      await expect(action(page, "telop")).toHaveAttribute("aria-pressed", "false");
       await expect(page).toHaveURL(/\/demo\/notes\/2\/$/);
+      const telopOffBorder = await action(page, "telop").evaluate(
+        (button) => getComputedStyle(button).borderTopColor,
+      );
 
       await action(page, "telop").tap();
       await expect(audiencePage.locator(".telop")).toBeVisible();
+      await expect(action(page, "telop")).toHaveAttribute("aria-pressed", "true");
+      await expect
+        .poll(() =>
+          action(page, "telop").evaluate((button) => getComputedStyle(button).borderTopColor),
+        )
+        .not.toBe(telopOffBorder);
 
       await action(page, "speech").tap();
       await expect(audiencePage.locator(".deck")).toHaveAttribute("data-speaking", "true");
+      await expect(action(page, "speech")).toHaveAttribute("aria-pressed", "true");
       await expect(page).toHaveURL(/\/demo\/notes\/2\/$/);
 
       await action(page, "speech").tap();
       await expect(audiencePage.locator(".deck")).not.toHaveAttribute("data-speaking", "true");
+      await expect(action(page, "speech")).toHaveAttribute("aria-pressed", "false");
+      await audiencePage.close();
+    });
+
+    test("activates a focused footer button with Space instead of advancing the page", async ({
+      page,
+      context,
+    }) => {
+      const audiencePage = await twoWindows(context, page);
+      await expect(audiencePage.locator(".telop")).toBeVisible();
+
+      await action(page, "telop").focus();
+      await page.keyboard.press("Space");
+      await expect(audiencePage.locator(".telop")).toBeHidden();
+      await expect(action(page, "telop")).toHaveAttribute("aria-pressed", "false");
+      await expectOnPage(page, 2);
+
+      await action(page, "previous").focus();
+      await page.keyboard.press("Space");
+      await expectOnPage(page, 1);
+
       await audiencePage.close();
     });
   });
