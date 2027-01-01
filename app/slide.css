@@ -337,10 +337,6 @@ html[data-telop="true"]:not([data-vertical="true"]) .stage {
   vertical-align: -0.02em;
 }
 
-.note .arrow {
-  color: inherit;
-}
-
 .arrow-icon {
   display: block;
   width: 1.16em;

@@ -58,25 +58,55 @@ test("turns multiple arrows in one text node into separate Arrow components", ()
 
 test("leaves an arrow inside inline code alone", () => {
   const tree = format("`A → B`");
+  const paragraph = tree.children[0];
 
-  expect(tree.children[0]?.type).toBe("paragraph");
-  expect(JSON.stringify(tree.children[0])).toContain('"type":"inlineCode"');
+  expect(paragraph?.type).toBe("paragraph");
+  if (paragraph?.type !== "paragraph") {
+    throw new Error("expected a paragraph");
+  }
+  const code = paragraph.children[0];
+  expect(code?.type).toBe("inlineCode");
+  if (code?.type !== "inlineCode") {
+    throw new Error("expected inline code");
+  }
+  expect(code.value).toBe("A → B");
   expect(html("`A → B`")).not.toContain('"name":"Arrow"');
 });
 
 test("leaves an arrow inside a code fence alone", () => {
   const tree = format("```\nA → B\n```");
+  const code = tree.children[0];
 
-  expect(tree.children[0]?.type).toBe("code");
+  expect(code?.type).toBe("code");
+  if (code?.type !== "code") {
+    throw new Error("expected a code fence");
+  }
+  expect(code.value).toBe("A → B");
   expect(html("```\nA → B\n```")).not.toContain('"name":"Arrow"');
 });
 
 test("leaves an arrow inside math alone", () => {
   const inlineTree = format("$A → B$");
-  const displayTree = format("$$\nA → B\n$$");
+  const inlineParagraph = inlineTree.children[0];
+  expect(inlineParagraph?.type).toBe("paragraph");
+  if (inlineParagraph?.type !== "paragraph") {
+    throw new Error("expected a paragraph");
+  }
+  const inlineMath = inlineParagraph.children[0];
+  expect(inlineMath?.type).toBe("inlineMath");
+  if (inlineMath?.type !== "inlineMath") {
+    throw new Error("expected inline math");
+  }
+  expect(inlineMath.value).toBe("A → B");
 
-  expect(JSON.stringify(inlineTree)).toContain('"type":"inlineMath"');
+  const displayTree = format("$$\nA → B\n$$");
+  const displayMath = displayTree.children[0];
+  expect(displayMath?.type).toBe("math");
+  if (displayMath?.type !== "math") {
+    throw new Error("expected display math");
+  }
+  expect(displayMath.value).toBe("A → B");
+
   expect(JSON.stringify(inlineTree)).not.toContain('"name":"Arrow"');
-  expect(JSON.stringify(displayTree)).toContain('"type":"math"');
   expect(JSON.stringify(displayTree)).not.toContain('"name":"Arrow"');
 });

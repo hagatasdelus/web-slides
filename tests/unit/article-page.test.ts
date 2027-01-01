@@ -2,7 +2,8 @@ import { describe, expect, test } from "vitest";
 
 import { createApp } from "../../app/server.tsx";
 import { createArticleComponents } from "../../app/components/mdx.ts";
-import type { DeckRegistry, MdxContent } from "../../app/lib/decks.ts";
+import { renderArticlePage } from "../../app/http/article-page.tsx";
+import type { DeckRegistry, MdxContent, PageEntry, RouteModule } from "../../app/lib/decks.ts";
 
 const deck = {
   slug: "demo",
@@ -51,6 +52,15 @@ const registry: DeckRegistry = {
   errors: new Map(),
 };
 
+const articleFixtures = import.meta.glob("/tests/fixtures/article-arrow.mdx", {
+  eager: true,
+}) as Record<string, RouteModule>;
+const articleFixture = articleFixtures["/tests/fixtures/article-arrow.mdx"];
+
+if (articleFixture === undefined) {
+  throw new Error("the article arrow fixture is missing from tests/fixtures");
+}
+
 const app = createApp(registry, false);
 
 describe("a page that is not a deck", () => {
@@ -89,5 +99,26 @@ describe("a page that is not a deck", () => {
     expect(html).toContain('href="/demo/"');
     expect(html).toContain("デモ");
     expect(html).not.toContain("このサイトについて");
+  });
+
+  test("renders an arrow from article MDX with the shared Arrow component", () => {
+    const page: PageEntry = {
+      slug: "article-arrow",
+      frontmatter: {
+        title: "記事内の矢印",
+        description: "テスト用",
+        slide: false,
+        theme: "dark",
+        telop: false,
+      },
+      Content: articleFixture.default,
+    };
+
+    const html = renderArticlePage(page, registry);
+
+    expect(html).toContain('<span class="arrow">');
+    expect(html).toContain('<svg class="arrow-icon"');
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('<span class="arrow-text">→</span>');
   });
 });

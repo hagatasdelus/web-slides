@@ -281,6 +281,14 @@ test("scales the body text and arrow SVG with the size marker", async ({ page })
 test("keeps arrow contrast readable across themes and custom backgrounds", async ({ page }) => {
   await openPresenter(page, "/demo/2/");
   await page.evaluate(() => document.fonts.ready);
+  const renderedArrowHtml = (await measureArrow(page)).outerHTML;
+  await page.evaluate((arrowHtml) => {
+    const note = document.querySelector(".slide.active .note");
+    if (note === null) {
+      throw new Error("note element not found");
+    }
+    note.insertAdjacentHTML("beforeend", arrowHtml);
+  }, renderedArrowHtml);
 
   const scenarios = [
     { name: "dark", theme: "dark", bg: null, fg: null },
@@ -311,36 +319,26 @@ test("keeps arrow contrast readable across themes and custom backgrounds", async
       contrastBetween(measured.arrowColor, measured.effectiveBg),
       scenario.name,
     ).toBeGreaterThanOrEqual(4.5);
+    const noteColors = await page.locator(".slide.active .note .arrow").evaluate((arrow) => {
+      const slide = arrow.closest(".slide");
+      if (slide === null) {
+        throw new Error("slide element not found");
+      }
+      return {
+        arrowColor: getComputedStyle(arrow).color,
+        effectiveBg: getComputedStyle(slide).backgroundColor,
+      };
+    });
+    expect(
+      contrastBetween(noteColors.arrowColor, noteColors.effectiveBg),
+      `${scenario.name} note`,
+    ).toBeGreaterThanOrEqual(4.5);
   }
 });
 
-test("styles custom arrows in notes preview, light table, notes annotations, and article pages", async ({
-  page,
-}) => {
+test("styles custom arrows in notes preview and light table", async ({ page }) => {
   await openPresenter(page, "/demo/2/");
   await page.evaluate(() => document.fonts.ready);
-  const renderedArrowHtml = (await measureArrow(page)).outerHTML;
-
-  const noteColors = await page.evaluate((arrowHtml) => {
-    const note = document.querySelector(".slide.active .note");
-    if (note === null) {
-      throw new Error("note element not found");
-    }
-    const probe = document.createElement("span");
-    probe.innerHTML = arrowHtml;
-    note.appendChild(probe);
-    const arrow = probe.querySelector(".arrow");
-    if (arrow === null) {
-      throw new Error("probed arrow not found");
-    }
-    const colors = {
-      noteColor: getComputedStyle(note).color,
-      arrowColor: getComputedStyle(arrow).color,
-    };
-    probe.remove();
-    return colors;
-  }, renderedArrowHtml);
-  expect(noteColors.arrowColor).toBe(noteColors.noteColor);
 
   await page.keyboard.press("o");
   await expect(page.locator(".light-table")).toBeVisible();
@@ -366,28 +364,4 @@ test("styles custom arrows in notes preview, light table, notes annotations, and
   expect(contrastBetween(notesPreview.arrowColor, notesPreview.effectiveBg)).toBeGreaterThanOrEqual(
     4.5,
   );
-
-  await page.goto("/");
-  await page.evaluate(() => document.fonts.ready);
-  await page.evaluate((arrowHtml) => {
-    const article = document.querySelector(".article-body");
-    if (article === null) {
-      throw new Error("article-body not found");
-    }
-    const paragraph = document.createElement("p");
-    paragraph.id = "arrow-article-probe";
-    paragraph.innerHTML = `入力 ${arrowHtml} 出力`;
-    article.appendChild(paragraph);
-  }, renderedArrowHtml);
-  const articleArrow = await measureArrow(page, "#arrow-article-probe");
-  expect(articleArrow.hasSvg).toBe(true);
-  expect(articleArrow.textHiddenOk).toBe(true);
-  expect(articleArrow.svgWidthEm).toBeGreaterThanOrEqual(0.85);
-  expect(articleArrow.svgWidthEm).toBeLessThanOrEqual(1.4);
-  expect(articleArrow.arrowColor).not.toBe(articleArrow.bodyColor);
-  expect(contrastBetween(articleArrow.arrowColor, articleArrow.effectiveBg)).toBeGreaterThanOrEqual(
-    4.5,
-  );
-  expect(articleArrow.selectionText).toContain("→");
-  expect(articleArrow.selectionText).not.toContain("\n");
 });
