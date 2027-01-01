@@ -89,7 +89,9 @@ describe("theme palette", () => {
       expect(
         contrastRatio(colors["--progress"] ?? "", colors["--bg"] ?? ""),
       ).toBeGreaterThanOrEqual(3);
-      expect(contrastRatio(colors["--progress"] ?? "", "#ffffff")).toBeGreaterThanOrEqual(3);
+      for (const background of ["#ffffff", "#f0f0f0", "#eaeaea"]) {
+        expect(contrastRatio(colors["--progress"] ?? "", background)).toBeGreaterThanOrEqual(3);
+      }
     });
   }
 });

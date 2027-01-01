@@ -61,8 +61,10 @@ test("fills the progress bar to the current page", async ({ page }) => {
 test("paints the progress bar with the dedicated copper token", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const scenarios = [
-    { path: "/demo/2/", theme: "dark", token: "#c47a34", slide: "#101014" },
-    { path: "/long-demo/51/", theme: "dark", token: "#c47a34", slide: "#ffffff" },
+    { path: "/demo/2/", theme: "dark", token: "#b87333", slide: "#101014" },
+    { path: "/long-demo/51/", theme: "dark", token: "#b87333", slide: "#ffffff" },
+    { path: "/long-demo/9/", theme: "dark", token: "#b87333", slide: "#f0f0f0" },
+    { path: "/long-demo/38/", theme: "dark", token: "#b87333", slide: "#eaeaea" },
     { path: "/demo/2/", theme: "light", token: "#a95724", slide: "#fafafa" },
   ] as const;
 
