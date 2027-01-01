@@ -1,4 +1,12 @@
-import { createGgDetector, ignoresKey, isModified, keyIntent, pageAfter } from "../lib/keymap.ts";
+import {
+  createGgDetector,
+  ignoresKey,
+  isModified,
+  keyIntent,
+  pageAfter,
+  type KeyIntent,
+} from "../lib/keymap.ts";
+import { isNotesControlDisabled, parseNotesAction } from "../lib/notes-controls.ts";
 import { xPostEmbedUrl } from "../lib/x-post.ts";
 import { mountEmbeds } from "./embed.ts";
 import { focusOf } from "./focus.ts";
@@ -77,6 +85,15 @@ export function mountNotes(notes: HTMLElement): void {
     }
   };
 
+  const syncEdgeButtons = (currentPage: number) => {
+    if (previousButton !== null) {
+      previousButton.disabled = isNotesControlDisabled("previous", currentPage, total);
+    }
+    if (nextButton !== null) {
+      nextButton.disabled = isNotesControlDisabled("next", currentPage, total);
+    }
+  };
+
   const show = (target: number, options: { publish?: boolean } = {}) => {
     const { publish = true } = options;
     const next = Math.min(total, Math.max(1, target));
@@ -101,12 +118,7 @@ export function mountNotes(notes: HTMLElement): void {
     if (counter !== null) {
       counter.textContent = `${next} / ${total}`;
     }
-    if (previousButton !== null) {
-      previousButton.disabled = next <= 1;
-    }
-    if (nextButton !== null) {
-      nextButton.disabled = next >= total;
-    }
+    syncEdgeButtons(next);
     document.title = document.title.replace(/\d+ \/ \d+$/, `${next} / ${total}`);
     window.history.replaceState(null, "", `/${slug}/notes/${next}/`);
     timer.onPageChange(next);
@@ -118,6 +130,16 @@ export function mountNotes(notes: HTMLElement): void {
 
   const go = (target: number) => show(target);
 
+  const applyIntent = (intent: KeyIntent) => {
+    if (intent === "telop" || intent === "speech") {
+      intents.send(intent);
+      return;
+    }
+    if (intent === "next" || intent === "previous" || intent === "first" || intent === "last") {
+      go(pageAfter(page, total, intent));
+    }
+  };
+
   notes.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) {
       return;
@@ -125,19 +147,15 @@ export function mountNotes(notes: HTMLElement): void {
 
     const control = event.target.closest("[data-notes-action]");
     if (control !== null) {
-      const action = control.getAttribute("data-notes-action");
-      if (action === "telop" || action === "speech") {
-        intents.send(action);
-        return;
-      }
-      if (action === "previous" || action === "next") {
-        go(pageAfter(page, total, action));
+      const action = parseNotesAction(control.getAttribute("data-notes-action"));
+      if (action !== null) {
+        applyIntent(action);
       }
       return;
     }
 
     if (event.target.closest("[data-notes-next-preview]") !== null) {
-      go(pageAfter(page, total, "next"));
+      applyIntent("next");
     }
   });
 
@@ -188,13 +206,7 @@ export function mountNotes(notes: HTMLElement): void {
       help.toggle();
       return;
     }
-    if (intent === "telop" || intent === "speech") {
-      intents.send(intent);
-      return;
-    }
-    if (intent === "next" || intent === "previous" || intent === "first" || intent === "last") {
-      go(pageAfter(page, total, intent));
-    }
+    applyIntent(intent);
   });
 
   const publishPage = () => sync.publish({ page, selection: "", pointer: null });
