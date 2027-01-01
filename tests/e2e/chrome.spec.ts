@@ -424,26 +424,29 @@ test("keeps the slide content clear of the HUD", async ({ page }) => {
     { width: 1280, height: 720 },
     { width: 844, height: 390 },
   ]) {
-    await page.setViewportSize(viewport);
-    await openPresenter(page, "/long-demo/2/");
+    for (const path of ["/long-demo/2/", "/demo/1/"]) {
+      await page.setViewportSize(viewport);
+      await openPresenter(page, path);
 
-    const metrics = await page.evaluate(() => {
-      const body = document.querySelector<HTMLElement>(".slide.active .slide-body");
-      const hud = document.querySelector<HTMLElement>(".hud");
-      const progress = document.querySelector<HTMLElement>(".progress");
-      if (body === null || hud === null || progress === null) {
-        throw new Error("the slide chrome is missing");
-      }
-      return {
-        bodyBottom: body.getBoundingClientRect().bottom,
-        hudTop: hud.getBoundingClientRect().top,
-        progressTop: progress.getBoundingClientRect().top,
-      };
-    });
+      const metrics = await page.evaluate(() => {
+        const body = document.querySelector<HTMLElement>(".slide.active .slide-body");
+        const hud = document.querySelector<HTMLElement>(".hud");
+        const progress = document.querySelector<HTMLElement>(".progress");
+        if (body === null || hud === null || progress === null) {
+          throw new Error("the slide chrome is missing");
+        }
+        return {
+          bodyBottom: body.getBoundingClientRect().bottom,
+          hudTop: hud.getBoundingClientRect().top,
+          progressTop: progress.getBoundingClientRect().top,
+        };
+      });
 
-    expect(metrics.bodyBottom, `${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(
-      Math.min(metrics.hudTop, metrics.progressTop) + 1,
-    );
+      const label = `${path} ${viewport.width}x${viewport.height}`;
+      expect(metrics.bodyBottom, label).toBeLessThanOrEqual(
+        Math.min(metrics.hudTop, metrics.progressTop) + 1,
+      );
+    }
   }
 });
 

@@ -319,7 +319,7 @@ body {
 
 .slide.title {
   padding-inline: 8.9vw;
-  padding-bottom: 9vh;
+  padding-bottom: max(9vh, calc(3.9rem + 2px));
 }
 
 .slide.title .slide-body {
