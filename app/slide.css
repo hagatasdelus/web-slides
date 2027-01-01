@@ -1267,16 +1267,7 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
   }
 
   .notes-frame.notes-frame-notes {
-    place-items: normal;
     padding: 1rem;
-  }
-
-  .notes-frame-notes > :first-child {
-    margin-top: 0;
-  }
-
-  .notes-frame-notes > :last-child {
-    margin-bottom: 0;
   }
 }
 
