@@ -123,6 +123,48 @@ describe("notes page", () => {
     expect(shown).not.toContain("notes-preview-next");
     expect(shown).not.toContain(">Next</h2>");
   });
+
+  test("puts the four touch controls in the notes footer", () => {
+    const footer = footerOf(renderNotesPage(deck, 6));
+
+    expect(footer).toContain('role="group"');
+    expect(footer).toContain('aria-label="ノート操作"');
+    expect(actionIn(footer, "previous")).toMatchObject({ label: "前のページ", text: "前" });
+    expect(actionIn(footer, "telop")).toMatchObject({
+      label: "テロップの表示切替",
+      text: "テロップ",
+    });
+    expect(actionIn(footer, "speech")).toMatchObject({
+      label: "読み上げの開始と停止",
+      text: "読み上げ",
+    });
+    expect(actionIn(footer, "next")).toMatchObject({ label: "次のページ", text: "次" });
+  });
+
+  test("disables the previous control on the first page and the next control on the last", () => {
+    expect(actionIn(footerOf(renderNotesPage(deck, 1)), "previous").disabled).toBe(true);
+    expect(actionIn(footerOf(renderNotesPage(deck, 1)), "next").disabled).toBe(false);
+    expect(actionIn(footerOf(renderNotesPage(deck, 6)), "previous").disabled).toBe(false);
+    expect(actionIn(footerOf(renderNotesPage(deck, 6)), "next").disabled).toBe(false);
+    expect(actionIn(footerOf(renderNotesPage(deck, 8)), "previous").disabled).toBe(false);
+    expect(actionIn(footerOf(renderNotesPage(deck, 8)), "next").disabled).toBe(true);
+  });
+
+  test("covers the Next preview with a tap target that advances the page", () => {
+    const shown = visibleGroup(renderNotesPage(deck, 6), 6);
+    const nextPanel = shown.slice(shown.indexOf('<section class="notes-panel notes-next">'));
+
+    expect(nextPanel).toContain("notes-panel notes-next");
+    expect(nextPanel.match(/<button[^>]*data-notes-next-preview/g)).toHaveLength(1);
+    expect(nextPanel).toMatch(
+      /<button[^>]*class="notes-next-tap"[^>]*data-notes-next-preview[^>]*aria-label="次のスライドへ"/,
+    );
+    expect(nextPanel.indexOf("data-notes-next-preview")).toBeGreaterThan(
+      nextPanel.indexOf("notes-preview-next"),
+    );
+    expect(shown.match(/data-notes-next-preview/g)).toHaveLength(1);
+    expect(visibleGroup(renderNotesPage(deck, 8), 8)).not.toContain("data-notes-next-preview");
+  });
 });
 
 describe("top page and not found", () => {
@@ -139,6 +181,32 @@ describe("top page and not found", () => {
     expect(renderNotFoundPage(registry)).toContain('href="/"');
   });
 });
+
+function footerOf(html: string): string {
+  const footer = html.match(/<footer class="notes-footer">[\s\S]*?<\/footer>/)?.[0];
+  if (footer === undefined) {
+    throw new Error("the notes footer is missing");
+  }
+  return footer;
+}
+
+function actionIn(
+  footer: string,
+  action: string,
+): { label: string; text: string; disabled: boolean } {
+  const match = footer.match(
+    new RegExp(`(<button([^>]*)data-notes-action="${action}"([^>]*)>)([^<]*)</button>`),
+  );
+  if (match === null) {
+    throw new Error(`the ${action} control is missing`);
+  }
+  const attributes = `${match[2]}${match[3]}`;
+  return {
+    label: /aria-label="([^"]*)"/.exec(attributes)?.[1] ?? "",
+    text: match[4] ?? "",
+    disabled: /\sdisabled(?![\w-])/.test(attributes),
+  };
+}
 
 function visibleGroup(html: string, page: number): string {
   const start = html.indexOf(`data-notes-page="${page}"`);

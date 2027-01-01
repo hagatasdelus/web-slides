@@ -14,6 +14,8 @@ export function mountNotes(notes: HTMLElement): void {
   const total = Number(notes.dataset.total ?? 1);
   const groups = [...notes.querySelectorAll<HTMLElement>(".notes-group")];
   const counter = notes.querySelector<HTMLElement>("[data-counter]");
+  const previousButton = notes.querySelector<HTMLButtonElement>('[data-notes-action="previous"]');
+  const nextButton = notes.querySelector<HTMLButtonElement>('[data-notes-action="next"]');
   const gg = createGgDetector();
 
   document.addEventListener("focusin", () => gg.reset());
@@ -99,6 +101,12 @@ export function mountNotes(notes: HTMLElement): void {
     if (counter !== null) {
       counter.textContent = `${next} / ${total}`;
     }
+    if (previousButton !== null) {
+      previousButton.disabled = next <= 1;
+    }
+    if (nextButton !== null) {
+      nextButton.disabled = next >= total;
+    }
     document.title = document.title.replace(/\d+ \/ \d+$/, `${next} / ${total}`);
     window.history.replaceState(null, "", `/${slug}/notes/${next}/`);
     timer.onPageChange(next);
@@ -109,6 +117,29 @@ export function mountNotes(notes: HTMLElement): void {
   };
 
   const go = (target: number) => show(target);
+
+  notes.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+
+    const control = event.target.closest("[data-notes-action]");
+    if (control !== null) {
+      const action = control.getAttribute("data-notes-action");
+      if (action === "telop" || action === "speech") {
+        intents.send(action);
+        return;
+      }
+      if (action === "previous" || action === "next") {
+        go(pageAfter(page, total, action));
+      }
+      return;
+    }
+
+    if (event.target.closest("[data-notes-next-preview]") !== null) {
+      go(pageAfter(page, total, "next"));
+    }
+  });
 
   window.addEventListener("keydown", (event) => {
     if (isModified(event) || ignoresKey(focusOf(event.target))) {
