@@ -1067,10 +1067,19 @@ html[data-telop="true"] .light-table .light-table-frame .slide {
 }
 
 .notes-frame-notes {
+  place-items: normal;
   display: block;
   padding: 0.75rem 1rem;
   font-size: 1rem;
   line-height: 1.8;
+}
+
+.notes-frame-notes > :first-child {
+  margin-top: 0;
+}
+
+.notes-frame-notes > :last-child {
+  margin-bottom: 0;
 }
 
 .notes-frame-notes:empty::before {
