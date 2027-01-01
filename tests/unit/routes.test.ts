@@ -130,6 +130,84 @@ describe("notes page", () => {
     expect(shown).not.toContain("notes-preview-next");
     expect(shown).not.toContain(">Next</h2>");
   });
+
+  test("puts the four touch controls in the notes footer with icons and semantic groups", () => {
+    const footer = footerOf(renderNotesPage(deck, 6));
+
+    expect(footer).toContain('role="group"');
+    expect(footer).toContain('aria-label="ノート操作"');
+    expect(actionOrderIn(footer)).toEqual(["telop", "speech", "previous", "next"]);
+    expect(actionIn(footer, "telop")).toMatchObject({
+      label: "テロップの表示切替",
+      text: "",
+      pressed: "true",
+      hasDecorativeIcon: true,
+      group: "broadcast",
+      emphasis: "",
+    });
+    expect(actionIn(footer, "speech")).toMatchObject({
+      label: "読み上げの開始と停止",
+      text: "",
+      pressed: "false",
+      hasDecorativeIcon: true,
+      group: "broadcast",
+      emphasis: "",
+    });
+    expect(actionIn(footer, "previous")).toMatchObject({
+      label: "前のページ",
+      text: "",
+      pressed: "",
+      hasDecorativeIcon: true,
+      group: "navigation",
+      emphasis: "",
+    });
+    expect(actionIn(footer, "next")).toMatchObject({
+      label: "次のページ",
+      text: "",
+      pressed: "",
+      hasDecorativeIcon: true,
+      group: "navigation",
+      emphasis: "primary",
+    });
+  });
+
+  test("hides the telop control when the deck disables telop", () => {
+    const entry = { ...deck, frontmatter: { ...deck.frontmatter, telop: false } };
+    const footer = footerOf(renderNotesPage(entry, 6));
+
+    expect(actionOrderIn(footer)).toEqual(["speech", "previous", "next"]);
+    expect(actionIn(footer, "speech")).toMatchObject({
+      label: "読み上げの開始と停止",
+      pressed: "false",
+    });
+  });
+
+  test("disables the previous control on the first page and the next control on the last", () => {
+    expect(actionIn(footerOf(renderNotesPage(deck, 1)), "previous").disabled).toBe(true);
+    expect(actionIn(footerOf(renderNotesPage(deck, 1)), "next").disabled).toBe(false);
+    expect(actionIn(footerOf(renderNotesPage(deck, 6)), "previous").disabled).toBe(false);
+    expect(actionIn(footerOf(renderNotesPage(deck, 6)), "next").disabled).toBe(false);
+    expect(actionIn(footerOf(renderNotesPage(deck, 8)), "previous").disabled).toBe(false);
+    expect(actionIn(footerOf(renderNotesPage(deck, 8)), "next").disabled).toBe(true);
+  });
+
+  test("covers the Next preview with an invisible tap target and no visible control", () => {
+    const shown = visibleGroup(renderNotesPage(deck, 6), 6);
+    const nextPanel = shown.slice(shown.indexOf('<section class="notes-panel notes-next">'));
+
+    expect(nextPanel).toContain("notes-panel notes-next");
+    expect(nextPanel.match(/<button[^>]*data-notes-next-preview/g)).toHaveLength(1);
+    const overlay = nextPanel.match(
+      /<button(?=[^>]*class="notes-next-tap")(?=[^>]*data-notes-next-preview)(?=[^>]*aria-label="次のスライドへ")[^>]*>([\s\S]*?)<\/button>/,
+    );
+    expect(overlay?.[1]?.trim()).toBe("");
+    expect(nextPanel).not.toContain("notes-next-cue");
+    expect(nextPanel.indexOf("data-notes-next-preview")).toBeGreaterThan(
+      nextPanel.indexOf("notes-preview-next"),
+    );
+    expect(shown.match(/data-notes-next-preview/g)).toHaveLength(1);
+    expect(visibleGroup(renderNotesPage(deck, 8), 8)).not.toContain("data-notes-next-preview");
+  });
 });
 
 describe("top page and not found", () => {
@@ -146,6 +224,49 @@ describe("top page and not found", () => {
     expect(renderNotFoundPage(registry)).toContain('href="/"');
   });
 });
+
+function footerOf(html: string): string {
+  const footer = html.match(/<footer class="notes-footer">[\s\S]*?<\/footer>/)?.[0];
+  if (footer === undefined) {
+    throw new Error("the notes footer is missing");
+  }
+  return footer;
+}
+
+function actionOrderIn(footer: string): string[] {
+  return [...footer.matchAll(/data-notes-action="([^"]+)"/g)].map((match) => match[1] ?? "");
+}
+
+function actionIn(
+  footer: string,
+  action: string,
+): {
+  label: string;
+  text: string;
+  pressed: string;
+  disabled: boolean;
+  hasDecorativeIcon: boolean;
+  group: string;
+  emphasis: string;
+} {
+  const match = footer.match(
+    new RegExp(`(<button([^>]*)data-notes-action="${action}"([^>]*)>)([\\s\\S]*?)</button>`),
+  );
+  if (match === null) {
+    throw new Error(`the ${action} control is missing`);
+  }
+  const attributes = `${match[2]}${match[3]}`;
+  const body = match[4] ?? "";
+  return {
+    label: /aria-label="([^"]*)"/.exec(attributes)?.[1] ?? "",
+    text: body.replace(/<[^>]+>/g, "").trim(),
+    pressed: /aria-pressed="([^"]*)"/.exec(attributes)?.[1] ?? "",
+    disabled: /\sdisabled(?![\w-])/.test(attributes),
+    hasDecorativeIcon: /<svg[^>]*aria-hidden="true"/.test(body),
+    group: /data-notes-group="([^"]*)"/.exec(attributes)?.[1] ?? "",
+    emphasis: /data-notes-emphasis="([^"]*)"/.exec(attributes)?.[1] ?? "",
+  };
+}
 
 function visibleGroup(html: string, page: number): string {
   const start = html.indexOf(`data-notes-page="${page}"`);

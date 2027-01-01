@@ -1,4 +1,13 @@
-import { createGgDetector, ignoresKey, isModified, keyIntent, pageAfter } from "../lib/keymap.ts";
+import {
+  createGgDetector,
+  ignoresKey,
+  isModified,
+  keyIntent,
+  pageAfter,
+  preservesToggleActivation,
+  type KeyIntent,
+} from "../lib/keymap.ts";
+import { isNotesControlDisabled, parseNotesAction } from "../lib/notes-controls.ts";
 import { xPostEmbedUrl } from "../lib/x-post.ts";
 import { mountEmbeds } from "./embed.ts";
 import { focusOf } from "./focus.ts";
@@ -8,6 +17,7 @@ import { toggleFullscreen } from "./fullscreen.ts";
 import { createIntentSender } from "./intents.ts";
 import { createSync } from "./sync.ts";
 import { mountTimer } from "./timer.ts";
+import { listenToggleStates } from "./toggles.ts";
 
 export function mountNotes(notes: HTMLElement): void {
   const slug = notes.dataset.deck ?? "";
@@ -16,7 +26,16 @@ export function mountNotes(notes: HTMLElement): void {
   const counter = notes.querySelector<HTMLElement>("[data-counter]");
   const currentPage = counter?.querySelector<HTMLElement>("[data-counter-current]") ?? null;
   const totalPages = counter?.querySelector<HTMLElement>("[data-counter-total]") ?? null;
+  const previousButton = notes.querySelector<HTMLButtonElement>('[data-notes-action="previous"]');
+  const nextButton = notes.querySelector<HTMLButtonElement>('[data-notes-action="next"]');
+  const telopButton = notes.querySelector<HTMLButtonElement>('[data-notes-action="telop"]');
+  const speechButton = notes.querySelector<HTMLButtonElement>('[data-notes-action="speech"]');
   const gg = createGgDetector();
+
+  listenToggleStates(slug, ({ telop, speech }) => {
+    telopButton?.setAttribute("aria-pressed", String(telop));
+    speechButton?.setAttribute("aria-pressed", String(speech));
+  });
 
   document.addEventListener("focusin", () => gg.reset());
   document.addEventListener("focusout", () => gg.reset());
@@ -77,6 +96,15 @@ export function mountNotes(notes: HTMLElement): void {
     }
   };
 
+  const syncEdgeButtons = (currentPage: number) => {
+    if (previousButton !== null) {
+      previousButton.disabled = isNotesControlDisabled("previous", currentPage, total);
+    }
+    if (nextButton !== null) {
+      nextButton.disabled = isNotesControlDisabled("next", currentPage, total);
+    }
+  };
+
   const show = (target: number, options: { publish?: boolean } = {}) => {
     const { publish = true } = options;
     const next = Math.min(total, Math.max(1, target));
@@ -104,6 +132,7 @@ export function mountNotes(notes: HTMLElement): void {
     if (totalPages !== null) {
       totalPages.textContent = String(total);
     }
+    syncEdgeButtons(next);
     document.title = document.title.replace(/\d+ \/ \d+$/, `${next} / ${total}`);
     window.history.replaceState(null, "", `/${slug}/notes/${next}/`);
     timer.onPageChange(next);
@@ -115,8 +144,43 @@ export function mountNotes(notes: HTMLElement): void {
 
   const go = (target: number) => show(target);
 
+  const applyIntent = (intent: KeyIntent) => {
+    if (intent === "telop" || intent === "speech") {
+      intents.send(intent);
+      return;
+    }
+    if (intent === "next" || intent === "previous" || intent === "first" || intent === "last") {
+      go(pageAfter(page, total, intent));
+    }
+  };
+
+  notes.addEventListener("click", (event) => {
+    gg.reset();
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+
+    const control = event.target.closest("[data-notes-action]");
+    if (control !== null) {
+      const action = parseNotesAction(control.getAttribute("data-notes-action"));
+      if (action !== null) {
+        applyIntent(action);
+      }
+      return;
+    }
+
+    if (event.target.closest("[data-notes-next-preview]") !== null) {
+      applyIntent("next");
+    }
+  });
+
   window.addEventListener("keydown", (event) => {
-    if (isModified(event) || ignoresKey(focusOf(event.target))) {
+    const focus = focusOf(event.target);
+    if (isModified(event) || ignoresKey(focus)) {
+      return;
+    }
+    if (preservesToggleActivation(focus, event.key)) {
+      gg.reset();
       return;
     }
 
@@ -162,13 +226,7 @@ export function mountNotes(notes: HTMLElement): void {
       help.toggle();
       return;
     }
-    if (intent === "telop" || intent === "speech") {
-      intents.send(intent);
-      return;
-    }
-    if (intent === "next" || intent === "previous" || intent === "first" || intent === "last") {
-      go(pageAfter(page, total, intent));
-    }
+    applyIntent(intent);
   });
 
   const publishPage = () => sync.publish({ page, selection: "", pointer: null });

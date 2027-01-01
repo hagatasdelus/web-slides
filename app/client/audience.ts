@@ -18,6 +18,7 @@ import { mountSlideFit } from "./fit.ts";
 import { createSync } from "./sync.ts";
 import { createTelop } from "./telop.ts";
 import { mountTimer } from "./timer.ts";
+import { createTogglePublisher } from "./toggles.ts";
 import { followVerticalMode, isUpright } from "./vertical.ts";
 
 const TAP_SLOP_PX = 10;
@@ -74,6 +75,10 @@ export function mountAudience(deck: HTMLElement): void {
   let lightTableOpen = false;
   let voiceOn = false;
   let start: Gesture | undefined;
+  const togglePublisher = createTogglePublisher(slug, () => ({
+    telop: telopOn,
+    speech: voiceOn,
+  }));
 
   const paintActions = () => {
     if (telopButton !== null) {
@@ -84,6 +89,7 @@ export function mountAudience(deck: HTMLElement): void {
       speechButton.setAttribute("aria-pressed", String(voiceOn));
       speechButton.disabled = lightTableOpen;
     }
+    togglePublisher.publish();
   };
 
   paintActions();
@@ -176,6 +182,8 @@ export function mountAudience(deck: HTMLElement): void {
   void telopScript?.then((telop) => {
     if (telop === undefined) {
       telopButton?.remove();
+      telopOn = false;
+      paintActions();
       return;
     }
     telopOn = telop.isVisible();

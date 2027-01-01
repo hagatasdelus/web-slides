@@ -1,5 +1,5 @@
 import { HelpDialog } from "../components/help-dialog.tsx";
-import { PageCounter } from "../components/page-counter.tsx";
+import { NotesFooter, NotesNextTapOverlay } from "../components/notes-controls.tsx";
 import { Shell } from "../components/shell.tsx";
 import type { DeckEntry } from "../lib/decks.ts";
 import { renderNotes } from "../lib/notes.ts";
@@ -38,12 +38,7 @@ export function renderNotesPage(entry: DeckEntry, page: number): string {
             nextPreview={previews[index + 1] ?? ""}
           />
         ))}
-        <footer class="notes-footer">
-          <PageCounter page={page} total={total} prefix="notes-page" />
-          <time class="notes-timer" data-timer>
-            00:00
-          </time>
-        </footer>
+        <NotesFooter page={page} total={total} telop={entry.frontmatter.telop} />
       </main>
       <HelpDialog screen="notes" />
     </Shell>
@@ -101,14 +96,17 @@ function NotesGroup({
         <section class="notes-panel notes-next">
           <h2 class="notes-panel-title">Next</h2>
           <div class="notes-frame">
-            <div
-              class="deck notes-preview notes-preview-next"
-              data-deck={entry.slug}
-              data-current={page + 1}
-              data-total={total}
-              data-mode="preview"
-              dangerouslySetInnerHTML={{ __html: nextPreview }}
-            />
+            <div class="notes-next-stage">
+              <div
+                class="deck notes-preview notes-preview-next"
+                data-deck={entry.slug}
+                data-current={page + 1}
+                data-total={total}
+                data-mode="preview"
+                dangerouslySetInnerHTML={{ __html: nextPreview }}
+              />
+              <NotesNextTapOverlay />
+            </div>
           </div>
         </section>
       ) : null}
