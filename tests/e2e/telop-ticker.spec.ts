@@ -356,6 +356,11 @@ test("keeps a fitted slide stable when an image does not scale with zoom", async
     const context = canvas.getContext("2d");
     context?.fillRect(0, 0, canvas.width, canvas.height);
     body.innerHTML = `<img src="${canvas.toDataURL()}" alt=""><p>${"これは折り返しの境界を確認するための長い文章です。".repeat(12)}</p>`;
+    const image = body.querySelector<HTMLImageElement>("img");
+    if (image === null) {
+      throw new Error("the test image is missing");
+    }
+    await image.decode();
   });
 
   const fit = () =>
