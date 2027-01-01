@@ -149,8 +149,8 @@ test("left-aligns desktop note blocks without moving the previews", async ({ pag
       expect(preview.placeItems).toBe("center");
       expect(Math.abs(preview.ratio - 16 / 9)).toBeLessThanOrEqual(0.05);
     }
-    expect(metrics.pageVerticalOverflow).toBeLessThanOrEqual(1);
-    expect(metrics.pageHorizontalOverflow).toBeLessThanOrEqual(1);
+    expect(metrics.frameHorizontalOverflow).toBeLessThanOrEqual(1);
+    expect(metrics.frameVerticalOverflow).toBeLessThanOrEqual(1);
   }
 });
 

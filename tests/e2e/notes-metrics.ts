@@ -48,6 +48,7 @@ export const measureNoteBody = (page: Page) =>
         next: measurePreview(".notes-next"),
       },
       frameHorizontalOverflow: frame.scrollWidth - frame.clientWidth,
+      frameVerticalOverflow: frame.scrollHeight - frame.clientHeight,
       pageVerticalOverflow:
         document.documentElement.scrollHeight - document.documentElement.clientHeight,
       pageHorizontalOverflow:
